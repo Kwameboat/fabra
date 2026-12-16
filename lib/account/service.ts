@@ -28,7 +28,14 @@ export async function exportUserData(userId: string) {
       .from(schema.notifications)
       .where(eq(schema.notifications.userId, userId)),
   ]);
-  return { exportedAt: new Date().toISOString(), profile: user, addresses, cart, quoteRequests, quotes, orders, orderEvents: events, payments, notifications };
+  const conversations = await db.select({ id: schema.conversations.id, title: schema.conversations.title, createdAt: schema.conversations.createdAt }).from(schema.conversations).where(eq(schema.conversations.userId, userId));
+  const chatMessages = conversations.length
+    ? await db
+        .select({ conversationId: schema.messages.conversationId, role: schema.messages.role, content: schema.messages.content, createdAt: schema.messages.createdAt })
+        .from(schema.messages)
+        .where(and(inArray(schema.messages.conversationId, conversations.map((c) => c.id)), inArray(schema.messages.role, ["user", "assistant"])))
+    : [];
+  return { exportedAt: new Date().toISOString(), profile: user, addresses, cart, quoteRequests, quotes, orders, orderEvents: events, payments, notifications, assistantConversations: conversations, assistantMessages: chatMessages.filter((m) => m.content) };
 }
 
 export class AccountError extends Error {
@@ -65,6 +72,12 @@ export async function deleteAccount(userId: string): Promise<void> {
     }
 
     await tx.delete(schema.cartItems).where(eq(schema.cartItems.userId, userId));
+    // Assistant chats are personal data: delete them (tickets keep their summary for the team).
+    const convs = (await tx.select({ id: schema.conversations.id }).from(schema.conversations).where(eq(schema.conversations.userId, userId))).map((c) => c.id);
+    if (convs.length) {
+      await tx.update(schema.supportTickets).set({ conversationId: null }).where(inArray(schema.supportTickets.conversationId, convs));
+      await tx.delete(schema.conversations).where(inArray(schema.conversations.id, convs));
+    }
     const used = await tx.select({ id: schema.orders.addressId }).from(schema.orders).where(eq(schema.orders.userId, userId));
     const keep = used.map((u) => u.id).filter((x): x is string => !!x);
     await tx.delete(schema.addresses).where(and(eq(schema.addresses.userId, userId), keep.length ? notInArray(schema.addresses.id, keep) : undefined));

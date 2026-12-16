@@ -1,21 +1,23 @@
-import { Camera } from "lucide-react";
 import { redirect } from "next/navigation";
+import { PhotoSearch } from "@/components/catalog/photo-search";
 import { ProductCard } from "@/components/catalog/product-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { parseProductInput } from "@/lib/catalog/resolve-short-link";
 import { getCatalog } from "@/lib/catalog/service";
+import { chatVisitor } from "@/lib/ai/visitor";
 import { getCurrentRates } from "@/lib/fx/service";
+import { getStorage } from "@/lib/storage";
 
 export const metadata = { title: "Find a product" };
 
 interface Props {
-  searchParams: Promise<{ url?: string; q?: string; mode?: string }>;
+  searchParams: Promise<{ url?: string; q?: string; mode?: string; photo?: string }>;
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const { url, q, mode } = await searchParams;
+  const { url, q, mode, photo } = await searchParams;
 
   let linkError: string | null = null;
   if (url?.trim()) {
@@ -25,7 +27,18 @@ export default async function SearchPage({ searchParams }: Props) {
   }
 
   const query = q?.trim() ?? "";
-  const [results, fx] = query ? await Promise.all([getCatalog().searchByText(query), getCurrentRates()]) : [[], null];
+  // Photo results: only for a photo this visitor uploaded.
+  let photoPath: string | null = null;
+  if (photo && /^chat\/[\w-]+\/[\w-]+\.webp$/.test(photo)) {
+    const v = await chatVisitor({ create: false });
+    if (photo.startsWith(`chat/${v.userId ?? v.anonId}/`)) photoPath = photo;
+  }
+  const [results, fx] = photoPath
+    ? await Promise.all([getStorage().signedUrl("search-images", photoPath, 600).then((u) => getCatalog().searchByImage({ url: u })), getCurrentRates()])
+    : query
+      ? await Promise.all([getCatalog().searchByText(query), getCurrentRates()])
+      : [[], null];
+  const label = photoPath ? "your photo" : `“${query}”`;
 
   return (
     <section className="space-y-4">
@@ -38,11 +51,9 @@ export default async function SearchPage({ searchParams }: Props) {
       ) : null}
 
       {mode === "photo" ? (
-        <Card className="flex items-start gap-3">
-          <Camera className="mt-0.5 size-6 shrink-0" aria-hidden />
-          <p className="text-sm text-muted-foreground">
-            Photo search is coming soon (it uses FaBra Assistant). For now, paste a link or type what you&apos;re looking for.
-          </p>
+        <Card className="space-y-2">
+          <p className="text-sm text-muted-foreground">Send a clear photo of the product (or a screenshot). We&apos;ll find similar items on Chinese marketplaces.</p>
+          <PhotoSearch />
         </Card>
       ) : null}
 
@@ -54,11 +65,11 @@ export default async function SearchPage({ searchParams }: Props) {
         <Button type="submit">Search</Button>
       </form>
 
-      {query && fx ? (
+      {(query || photoPath) && fx ? (
         results.length > 0 ? (
           <>
             <p className="text-sm text-muted-foreground">
-              {results.length} result{results.length === 1 ? "" : "s"} for “{query}”. Prices are approximate before shipping.
+              {results.length} result{results.length === 1 ? "" : "s"} for {label}. Prices are approximate before shipping.
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {results.map((r) => (
@@ -67,7 +78,7 @@ export default async function SearchPage({ searchParams }: Props) {
             </div>
           </>
         ) : (
-          <p className="text-muted-foreground">Nothing found for “{query}”. Try other words, or paste the product link.</p>
+          <p className="text-muted-foreground">Nothing found for {label}. Try other words, or paste the product link.</p>
         )
       ) : null}
     </section>

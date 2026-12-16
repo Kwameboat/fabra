@@ -1,0 +1,301 @@
+import "server-only";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { parseProductInput } from "@/lib/catalog/resolve-short-link";
+import { getCatalog, getProductCached } from "@/lib/catalog/service";
+import { PLATFORMS, ProductNotFoundError, type Product, type ProductSummary } from "@/lib/catalog/types";
+import { loadPricingConfig, loadProhibitedItems } from "@/lib/config/pricing";
+import { db, schema } from "@/lib/db";
+import { env } from "@/lib/env";
+import { convertMinor } from "@/lib/fx/decimal";
+import { getCurrentRates } from "@/lib/fx/service";
+import { searchKnowledge, GOOD_MATCH_SIMILARITY } from "@/lib/kb/service";
+import { formatMoney } from "@/lib/money";
+import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/state-machine";
+import { orderNumberLabel } from "@/lib/payments/reference";
+import type { QuoteLine } from "@/lib/pricing/types";
+import { createQuote, QuoteError } from "@/lib/quotes/service";
+import { formatRemaining, isQuoteExpired } from "@/lib/quotes/time";
+import { getStorage } from "@/lib/storage";
+import type { ToolSpec } from "./types";
+
+export interface ToolContext {
+  userId: string | null;
+  conversationId: string;
+  /** Storage paths of photos the customer uploaded in this conversation. */
+  imagePaths: string[];
+}
+
+/** A source shown as a chip under the answer. */
+export interface Source {
+  kind: "kb" | "web" | "link";
+  title: string;
+  url: string;
+  lastReviewed?: string | null;
+}
+
+export interface ToolResult {
+  /** Plain-language result the model (and the offline mock) answers from. */
+  summary: string;
+  data?: unknown;
+  sources?: Source[];
+  /** search_knowledge_base: whether anything matched well (else it's logged as a knowledge gap). */
+  kbMatched?: boolean;
+  error?: string;
+}
+
+interface Tool<S extends z.ZodType> {
+  name: string;
+  description: string;
+  schema: S;
+  /** Only offered to signed-in customers. */
+  needsUser?: boolean;
+  run(args: z.infer<S>, ctx: ToolContext): Promise<ToolResult>;
+}
+
+const define = <S extends z.ZodType>(t: Tool<S>) => t;
+
+const appUrl = (path: string) => new URL(path, env().APP_URL).toString();
+
+async function ghsFromFen(fen: number) {
+  const [fx, config] = await Promise.all([getCurrentRates(), loadPricingConfig()]);
+  return convertMinor(fen, fx.CNY_GHS, config.fx_margin_bps);
+}
+
+async function describeProduct(p: Product) {
+  const variants = await Promise.all(
+    p.variants.slice(0, 12).map(async (v) => ({
+      skuId: v.skuId,
+      options: Object.entries(v.attributes)
+        .map(([k, val]) => `${k}: ${val}`)
+        .join(", "),
+      approxItemPriceGhs: formatMoney(await ghsFromFen(v.priceFen)),
+      inStock: v.stock === null ? "unknown" : v.stock > 0,
+    })),
+  );
+  return {
+    platform: p.platform,
+    productId: p.productId,
+    title: p.titleEn,
+    moq: p.moq,
+    sellerRating: p.sellerRating,
+    weightKnown: p.weightKg !== null,
+    variants,
+    productPage: appUrl(`/p/${p.platform}/${p.productId}`),
+  };
+}
+
+async function summarise(results: ProductSummary[]) {
+  return Promise.all(
+    results.slice(0, 6).map(async (r) => ({
+      platform: r.platform,
+      productId: r.productId,
+      title: r.titleEn,
+      fromPriceGhs: formatMoney(await ghsFromFen(r.priceFen)),
+      moq: r.moq,
+      sellerRating: r.sellerRating,
+      productPage: appUrl(`/p/${r.platform}/${r.productId}`),
+    })),
+  );
+}
+
+function listSummary(items: Awaited<ReturnType<typeof summarise>>, intro: string) {
+  if (!items.length) return "No matching products found. Ask the customer for a product link or a clearer description.";
+  return `${intro}\n${items.map((i) => `- ${i.title}: from ${i.fromPriceGhs} per item before shipping${i.moq > 1 ? ` (minimum order ${i.moq})` : ""}. ${i.productPage}`).join("\n")}`;
+}
+
+const platform = z.enum(PLATFORMS);
+
+export const TOOLS = [
+  define({
+    name: "lookup_product_by_url",
+    description: "Look up a product from a 1688, Taobao, Tmall, Pinduoduo or AliExpress link. Returns title, options (skuId), approximate item prices in GHS, MOQ and seller rating.",
+    schema: z.object({ url: z.string().min(8).max(2000) }),
+    async run({ url }) {
+      const parsed = await parseProductInput(url);
+      if (!parsed) return { summary: "That link isn't a product page from a supported site (1688, Taobao, Tmall, Pinduoduo, AliExpress).", error: "UNSUPPORTED_LINK" };
+      const product = await describeProduct(await getProductCached(parsed.platform, parsed.productId));
+      const options = product.variants.map((v) => `${v.options || "default"} (${v.approxItemPriceGhs})`).join("; ");
+      return {
+        summary: `Found "${product.title}". Options: ${options}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""} Item prices only; shipping, fees and duty come with the quote. Product page: ${product.productPage}`,
+        data: product,
+        sources: [{ kind: "link", title: product.title, url: product.productPage }],
+      };
+    },
+  }),
+  define({
+    name: "search_products_by_text",
+    description: "Search the supported Chinese marketplaces by description (English is fine).",
+    schema: z.object({ query: z.string().min(2).max(200), platform: platform.optional() }),
+    async run({ query, platform: p }) {
+      const items = await summarise(await getCatalog().searchByText(query, { platform: p }));
+      return { summary: listSummary(items, `Products matching "${query}":`), data: items, sources: items.slice(0, 3).map((i) => ({ kind: "link" as const, title: i.title, url: i.productPage })) };
+    },
+  }),
+  define({
+    name: "search_products_by_image",
+    description: "Find products that look like a photo the customer uploaded in this chat. Pass the photo id given in their message.",
+    schema: z.object({ imageId: z.string().min(3).max(200) }),
+    async run({ imageId }, ctx) {
+      if (!ctx.imagePaths.includes(imageId)) return { summary: "I can't find that photo in this chat. Ask the customer to upload it again.", error: "UNKNOWN_IMAGE" };
+      const url = await getStorage().signedUrl("search-images", imageId, 600);
+      const items = await summarise(await getCatalog().searchByImage({ url }));
+      return { summary: listSummary(items, "Products that look like the photo:"), data: items, sources: items.slice(0, 3).map((i) => ({ kind: "link" as const, title: i.title, url: i.productPage })) };
+    },
+  }),
+  define({
+    name: "get_product_details",
+    description: "Get full details (options with skuId, prices, MOQ) of a product by platform and product id.",
+    schema: z.object({ platform, productId: z.string().min(1).max(64) }),
+    async run({ platform: p, productId }) {
+      const product = await describeProduct(await getProductCached(p, productId));
+      return { summary: `"${product.title}": ${product.variants.map((v) => `${v.skuId} = ${v.options || "default"} (${v.approxItemPriceGhs})`).join("; ")}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""}`, data: product };
+    },
+  }),
+  define({
+    name: "create_quote",
+    description: "Create an all-in GHS quote (item, China delivery, service fee, freight, duty, payment fee) for one product option. Use the skuId from the product lookup.",
+    schema: z.object({ platform, productId: z.string().min(1).max(64), skuId: z.string().min(1).max(64), quantity: z.number().int().min(1).max(100_000), shippingMethod: z.enum(["air", "sea"]) }),
+    async run(a, ctx) {
+      const { quoteId } = await createQuote({ userId: ctx.userId, method: a.shippingMethod, lines: [{ platform: a.platform, productId: a.productId, skuId: a.skuId, quantity: a.quantity }], request: { inputType: "text", rawInput: "assistant" } });
+      const [q] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, quoteId));
+      const lines = q!.lineItems as QuoteLine[];
+      const expires = q!.expiresAt.toLocaleString("en-GB", { timeZone: "Africa/Accra", dateStyle: "medium", timeStyle: "short" });
+      const link = appUrl(`/quotes/${quoteId}`);
+      return {
+        summary: `Quote total: ${formatMoney(q!.totalMinor)} (${lines.map((l) => `${l.label} ${formatMoney(l.amountMinor)}${l.estimated ? " est." : ""}`).join(", ")}). Valid until ${expires} Ghana time.${q!.weightEstimated ? " The weight is estimated, so freight may be adjusted after weighing." : ""} Quote: ${link}`,
+        data: { quoteId, totalGhs: formatMoney(q!.totalMinor), validUntil: expires, weightEstimated: q!.weightEstimated, quotePage: link },
+        sources: [{ kind: "link", title: "Your quote", url: link }],
+      };
+    },
+  }),
+  define({
+    name: "create_payment_link",
+    description: "Get the payment link for a quote (MoMo or card through Paystack). The customer signs in with their phone to pay.",
+    schema: z.object({ quoteId: z.string().uuid() }),
+    async run({ quoteId }, ctx) {
+      const [q] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, quoteId));
+      if (!q || (q.userId && q.userId !== ctx.userId)) return { summary: "That quote wasn't found.", error: "NOT_FOUND" };
+      if (q.status !== "active" || isQuoteExpired(q)) return { summary: "That quote has expired or was already used. Create a fresh quote.", error: "QUOTE_CLOSED" };
+      const link = appUrl(`/checkout/${quoteId}`);
+      return { summary: `Pay ${formatMoney(q.totalMinor)} here (valid for ${formatRemaining(q.expiresAt)}): ${link}`, data: { paymentPage: link }, sources: [{ kind: "link", title: "Pay now", url: link }] };
+    },
+  }),
+  define({
+    name: "get_order_status",
+    description: "Get the status of one of the signed-in customer's orders by order number (e.g. FB-1001).",
+    schema: z.object({ orderNumber: z.string().regex(/^(FB-?)?\d{1,10}$/i) }),
+    needsUser: true,
+    async run({ orderNumber }, ctx) {
+      if (!ctx.userId) return { summary: "The customer needs to sign in to see order status.", error: "SIGN_IN" };
+      const number = Number(orderNumber.replace(/\D/g, ""));
+      const [o] = await db.select().from(schema.orders).where(and(eq(schema.orders.number, number), eq(schema.orders.userId, ctx.userId)));
+      if (!o) return { summary: `No order ${orderNumberLabel(number)} on this account.`, error: "NOT_FOUND" };
+      const [last] = await db.select().from(schema.orderEvents).where(eq(schema.orderEvents.orderId, o.id)).orderBy(desc(schema.orderEvents.createdAt)).limit(1);
+      const link = appUrl(`/orders/${o.id}`);
+      const since = last ? ` since ${last.createdAt.toLocaleDateString("en-GB", { timeZone: "Africa/Accra", day: "numeric", month: "short" })}` : "";
+      return {
+        summary: `Order ${orderNumberLabel(o.number)}: ${STATUS_LABELS[o.status as OrderStatus]}${since}.${o.balanceDueMinor > 0 ? ` Balance due: ${formatMoney(o.balanceDueMinor)}.` : ""} Details: ${link}`,
+        data: { status: o.status, balanceDue: o.balanceDueMinor, orderPage: link },
+        sources: [{ kind: "link", title: `Order ${orderNumberLabel(o.number)}`, url: link }],
+      };
+    },
+  }),
+  define({
+    name: "create_support_ticket",
+    description: "Hand the conversation to a human on our team. Use when the customer asks for a person, is upset, wants a refund or has a dispute, or when you can't help after two tries.",
+    schema: z.object({ summary: z.string().min(5).max(1000), orderNumber: z.string().optional() }),
+    async run({ summary, orderNumber }, ctx) {
+      let orderId: string | null = null;
+      if (orderNumber && ctx.userId) {
+        const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(and(eq(schema.orders.number, Number(orderNumber.replace(/\D/g, ""))), eq(schema.orders.userId, ctx.userId)));
+        orderId = o?.id ?? null;
+      }
+      const [t] = await db.insert(schema.supportTickets).values({ userId: ctx.userId, conversationId: ctx.conversationId, orderId, summary }).returning({ id: schema.supportTickets.id });
+      return {
+        summary: `I've passed this to our team (ticket ${t!.id.slice(0, 8).toUpperCase()}). ${ctx.userId ? "Someone will reply on WhatsApp during working hours." : "To get a reply, the customer should sign in or share their WhatsApp number in this chat."}`,
+        data: { ticketId: t!.id },
+      };
+    },
+  }),
+  define({
+    name: "search_knowledge_base",
+    description: "Search FaBra's reviewed articles about shipping, customs, duty, buying from China, payments and selling in Ghana. Use before answering any factual question.",
+    schema: z.object({ query: z.string().min(2).max(300), category: z.string().max(40).optional() }),
+    async run({ query, category }) {
+      const hits = await searchKnowledge(query, { category, limit: 6 });
+      const good = hits.filter((h) => h.similarity >= GOOD_MATCH_SIMILARITY);
+      if (!good.length) return { summary: "Nothing in the knowledge base covers this well.", kbMatched: false, data: [] };
+      const seen = new Set<string>();
+      const sources: Source[] = [];
+      for (const h of good) {
+        if (seen.has(h.slug)) continue;
+        seen.add(h.slug);
+        sources.push({ kind: "kb", title: h.title, url: `/ask/kb/${h.slug}`, lastReviewed: h.lastReviewedAt?.toISOString().slice(0, 10) ?? null });
+      }
+      const top = good[0]!;
+      const excerpt = top.content.replace(/^.*\n\n/, "").slice(0, 600);
+      return {
+        summary: `From "${top.title}"${top.lastReviewedAt ? ` (last reviewed ${top.lastReviewedAt.toISOString().slice(0, 10)})` : " (not yet reviewed, so check the official source)"}:\n${excerpt}`,
+        data: good.map((h) => ({ title: h.title, content: h.content, lastReviewed: h.lastReviewedAt?.toISOString().slice(0, 10) ?? "not reviewed", needsReview: h.needsReview, officialSources: h.sourceUrls })),
+        sources,
+        kbMatched: true,
+      };
+    },
+  }),
+  define({
+    name: "get_fx_rate",
+    description: "Get the exchange rate we currently use (CNY or USD to GHS).",
+    schema: z.object({ from: z.enum(["CNY", "USD"]), to: z.literal("GHS") }),
+    async run({ from }) {
+      const fx = await getCurrentRates();
+      const rate = from === "CNY" ? fx.CNY_GHS : fx.USD_GHS;
+      return { summary: `Our current rate is 1 ${from} = ${Number(rate).toFixed(4)} GHS (quotes add a small FX margin and lock the rate until the quote expires).`, data: { from, to: "GHS", rate } };
+    },
+  }),
+  define({
+    name: "get_prohibited_items",
+    description: "List items we can't buy or ship, and items with restrictions.",
+    schema: z.object({}),
+    async run() {
+      const rows = await loadProhibitedItems();
+      const link = appUrl("/prohibited-items");
+      return {
+        summary: `Prohibited: ${rows.filter((r) => r.rule === "prohibited").map((r) => r.name).join(", ")}. Restricted: ${rows.filter((r) => r.rule !== "prohibited").map((r) => r.name).join(", ") || "none"}. Full list: ${link}`,
+        data: rows.map((r) => ({ name: r.name, rule: r.rule, message: r.message })),
+        sources: [{ kind: "link", title: "Prohibited items", url: link }],
+      };
+    },
+  }),
+] as const;
+
+export type ToolName = (typeof TOOLS)[number]["name"];
+
+export function toolSpecs(opts: { signedIn: boolean }): ToolSpec[] {
+  return TOOLS.filter((t) => opts.signedIn || !("needsUser" in t && t.needsUser)).map((t) => ({
+    name: t.name,
+    description: t.description,
+    parameters: z.toJSONSchema(t.schema, { target: "draft-7" }) as Record<string, unknown>,
+  }));
+}
+
+/** Validates and runs a tool call. Errors become a result the model can explain, never a crash. */
+export async function runTool(name: string, rawArgs: string, ctx: ToolContext): Promise<ToolResult> {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) return { summary: `Unknown tool ${name}.`, error: "UNKNOWN_TOOL" };
+  let json: unknown;
+  try {
+    json = JSON.parse(rawArgs || "{}");
+  } catch {
+    return { summary: "The tool arguments were not valid JSON.", error: "BAD_ARGS" };
+  }
+  const parsed = tool.schema.safeParse(json);
+  if (!parsed.success) return { summary: `Invalid arguments: ${z.prettifyError(parsed.error)}`, error: "BAD_ARGS" };
+  try {
+    return await (tool.run as (a: unknown, c: ToolContext) => Promise<ToolResult>)(parsed.data, ctx);
+  } catch (err) {
+    if (err instanceof QuoteError) return { summary: err.message, error: err.code };
+    if (err instanceof ProductNotFoundError) return { summary: "That product couldn't be found. It may have been removed by the seller.", error: "NOT_FOUND" };
+    throw err;
+  }
+}

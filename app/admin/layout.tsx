@@ -11,6 +11,8 @@ const NAV = [
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/batches", label: "Batches" },
   { href: "/admin/customers", label: "Customers" },
+  { href: "/admin/tickets", label: "Support tickets" },
+  { href: "/admin/assistant", label: "Assistant" },
   { href: "/admin/config", label: "Pricing & FX" },
   { href: "/admin/config/prohibited", label: "Prohibited items" },
   { href: "/admin/config/pickups", label: "Pickup points" },

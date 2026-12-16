@@ -1,0 +1,55 @@
+name: Assistant evals
+
+# On demand only (each run costs OpenRouter credits). Actions > Assistant evals > Run workflow.
+# Needs the repository secret OPENROUTER_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "OpenRouter model to evaluate (blank = OPENROUTER_MODEL_AGENT default)"
+        required: false
+        default: ""
+      only:
+        description: "Comma-separated case ids (blank = all)"
+        required: false
+        default: ""
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fabra_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fabra_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fabra_test
+      AI_MODE: openrouter
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      AI_DAILY_SPEND_CAP_USD: "5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Database with the starter knowledge base
+        run: scripts/db-test-setup.sh
+      - name: Embed the knowledge base with the real model
+        run: pnpm kb:reindex
+      - name: Run evals
+        env:
+          OPENROUTER_MODEL_AGENT: ${{ inputs.model || 'google/gemini-2.5-flash' }}
+        run: pnpm eval:assistant --json eval-report.json ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assistant-eval-report
+          path: eval-report.json

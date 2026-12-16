@@ -7,7 +7,13 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { mockEmbedding } from "../lib/ai/mock";
+import { OpenRouterClient } from "../lib/ai/openrouter";
 import * as schema from "../lib/db/schema";
+import { chunkMarkdown } from "../lib/kb/chunk";
+import { parseKbFile } from "../lib/kb/files";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const ADMIN_PHONE = process.env.SEED_ADMIN_PHONE ?? "+233200000001";
@@ -181,9 +187,50 @@ async function main() {
   );
   await db.execute(sql`update public.users set role = 'admin', name = coalesce(name, 'FaBra Admin'), consent_at = coalesce(consent_at, now()) where phone = ${ADMIN_PHONE}`);
 
+  await seedKnowledgeBase(db);
+
   console.log(`Seeded pricing config (${PRICING_DEFAULTS.length} keys, placeholders), pickup locations, admin ${ADMIN_PHONE}.`);
   console.log("Seeded China->Ghana placeholder rate cards, duty placeholders [VERIFY] and prohibited items.");
   await client.end();
+}
+
+/**
+ * Starter knowledge base (content/kb/*.md): DRAFTS marked "needs review", figures as [VERIFY].
+ * Outside production they are published so the assistant has something to search in dev; in
+ * production they stay drafts until a person reviews and publishes them in Admin > Assistant.
+ * Existing articles are left alone (edits made in the admin panel win).
+ */
+async function seedKnowledgeBase(db: ReturnType<typeof drizzle<typeof schema>>) {
+  const status = (process.env.SEED_KB_STATUS ?? (process.env.NODE_ENV === "production" ? "draft" : "published")) as "draft" | "published";
+  const dir = path.join(process.cwd(), "content", "kb");
+  const live = process.env.AI_MODE === "openrouter" && process.env.OPENROUTER_API_KEY;
+  const llm = live
+    ? new OpenRouterClient({
+        apiKey: process.env.OPENROUTER_API_KEY!,
+        baseUrl: process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1",
+        model: process.env.OPENROUTER_MODEL_AGENT ?? "",
+        fallbacks: [],
+        embeddingModel: process.env.OPENROUTER_EMBEDDING_MODEL ?? "openai/text-embedding-3-small",
+        embeddingDimensions: schema.EMBEDDING_DIMENSIONS,
+      })
+    : null;
+  let added = 0;
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".md")).sort()) {
+    const kb = parseKbFile(file.replace(/\.md$/, ""), await readFile(path.join(dir, file), "utf8"));
+    const existing = await db.execute(sql`select 1 from knowledge_articles where slug = ${kb.slug}`);
+    if (existing.length) continue;
+    const [article] = await db
+      .insert(schema.knowledgeArticles)
+      .values({ slug: kb.slug, title: kb.title, body: kb.body, category: kb.category, tags: kb.tags, sourceUrls: kb.sourceUrls, status, needsReview: true })
+      .returning({ id: schema.knowledgeArticles.id });
+    if (status === "published") {
+      const chunks = chunkMarkdown(kb.title, kb.body);
+      const vectors = llm ? (await llm.embed(chunks)).vectors : chunks.map((c) => mockEmbedding(c, schema.EMBEDDING_DIMENSIONS));
+      await db.insert(schema.knowledgeChunks).values(chunks.map((content, i) => ({ articleId: article!.id, chunkIndex: i, content, embedding: vectors[i]! })));
+    }
+    added++;
+  }
+  console.log(`Knowledge base: ${added} starter articles added as ${status} (needs review)${live ? "" : ", mock embeddings (run pnpm kb:reindex after switching AI_MODE=openrouter)"}.`);
 }
 
 main().catch((err) => {

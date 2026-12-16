@@ -20,7 +20,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
     "brand:assets": "tsx scripts/generate-brand-assets.ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "kb:reindex": "tsx scripts/kb-reindex.ts",
+    "eval:assistant": "tsx --conditions=react-server scripts/eval-assistant.ts"
   },
   "dependencies": {
     "@serwist/turbopack": "^9.6.0",

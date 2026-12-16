@@ -59,6 +59,21 @@ const serverSchema = z.object({
   /** Signs public receipt links sent on WhatsApp. */
   RECEIPT_LINK_SECRET: z.string().default(""),
 
+  // AI (OpenRouter). mock = deterministic offline assistant for dev and tests.
+  AI_MODE: z.enum(["mock", "openrouter"]).default("mock"),
+  OPENROUTER_API_KEY: z.string().default(""),
+  OPENROUTER_BASE_URL: z.string().url().default("https://openrouter.ai/api/v1"),
+  OPENROUTER_MODEL_AGENT: z.string().default("google/gemini-2.5-flash"),
+  OPENROUTER_MODEL_FAST: z.string().default("google/gemini-2.5-flash-lite"),
+  /** Comma-separated fallback models tried when the main model fails. */
+  OPENROUTER_MODEL_FALLBACKS: z.string().default(""),
+  OPENROUTER_EMBEDDING_MODEL: z.string().default("openai/text-embedding-3-small"),
+  /** OpenRouter server-side web search/fetch tools (beta). */
+  AI_WEB_TOOLS: bool,
+  /** Comma-separated domains the web search should prefer (where the engine supports it). */
+  AI_WEB_ALLOWED_DOMAINS: z.string().default(""),
+  AI_DAILY_SPEND_CAP_USD: z.coerce.number().nonnegative().default(10),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -89,6 +104,7 @@ function assertLiveConfig(e: ServerEnv) {
   if (e.PARTNER_DEFAULT === "api" && !e.PARTNER_API_URL) throw new Error("PARTNER_API_URL is required when PARTNER_DEFAULT=api");
   if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
   if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
+  if (e.AI_MODE === "openrouter" && !e.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is required when AI_MODE=openrouter");
   if (e.WHATSAPP_MODE === "live") {
     for (const k of ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const) {
       if (!e[k]) throw new Error(`${k} is required when WHATSAPP_MODE=live`);

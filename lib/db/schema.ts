@@ -608,6 +608,8 @@ export const conversations = pgTable(
     anonId: text("anon_id"),
     channel: conversationChannel("channel").notNull().default("app"),
     title: text("title"),
+    /** WhatsApp number a logged-out visitor shared to unlock a higher daily chat limit (E.164). */
+    contactPhone: text("contact_phone"),
     tokensIn: integer("tokens_in").notNull().default(0),
     tokensOut: integer("tokens_out").notNull().default(0),
     /** Cost in millionths of a US dollar. */

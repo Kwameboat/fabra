@@ -56,8 +56,13 @@ flowchart LR
 | `components/` | UI (`ui/` = shadcn-style primitives) |
 | `lib/db` | Drizzle schema and client |
 | `lib/auth` | OTP senders, login validation, session helpers |
-| `lib/whatsapp` | Cloud API client (templates, webhooks in M5) |
-| `lib/pricing`, `lib/shipping`, `lib/orders`, `lib/fx`, `lib/catalog`, `lib/payments`, `lib/partners`, `lib/ai` | Domain modules (added milestone by milestone) |
-| `inngest/` | Workflow functions (M5) |
+| `lib/whatsapp` | Cloud API client, template registry, delivery-status webhook |
+| `lib/notifications`, `lib/jobs` | WhatsApp notification queue/delivery; job publishing (inline or Inngest), quote/FX sweeps |
+| `lib/receipts` | Signed receipt links and PDF receipts |
+| `lib/ai` | FaBra Assistant: LLM client (OpenRouter + mock), prompts, tools, agent loop, limits, usage |
+| `lib/kb` | Knowledge base: chunking, embeddings, hybrid search, gaps |
+| `content/kb` | Starter knowledge-base articles (drafts, [VERIFY] placeholders) |
+| `lib/pricing`, `lib/shipping`, `lib/orders`, `lib/fx`, `lib/catalog`, `lib/payments`, `lib/partners`, `lib/admin` | Domain modules (added milestone by milestone) |
+| `inngest/` | Inngest functions (notifications with retries, crons), served at `/api/inngest` |
 | `supabase/` | Local Supabase config and migrations |
 | `tests/` | `unit`, `integration`, `e2e`, MSW handlers |
