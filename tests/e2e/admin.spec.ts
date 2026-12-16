@@ -9,6 +9,7 @@ import { signIn } from "./helpers";
 test.skip(!process.env.E2E_SUPABASE || !process.env.DATABASE_URL, "needs local Supabase (set E2E_SUPABASE=1)");
 
 test("staff move a paid order to Bought and the customer sees it", async ({ page, browser }) => {
+  test.setTimeout(90_000); // two sign-ins and a payment
   // Customer: quote and pay.
   await page.goto("/search?url=https%3A%2F%2Fdetail.1688.com%2Foffer%2F624596478123.html");
   await page.getByRole("button", { name: "Black" }).click();
@@ -17,6 +18,7 @@ test("staff move a paid order to Bought and the customer sees it", async ({ page
   await page.getByRole("button", { name: "Get my price in GHS" }).click();
   await page.getByRole("link", { name: "Pay with MoMo or card" }).click();
   await signIn(page, new URL(page.url()).searchParams.get("next")!);
+  await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/);
   await page.getByRole("button", { name: "Pay with MoMo or card" }).click();
   await page.getByRole("button", { name: /succeeds/ }).click();
   await expect(page.getByTestId("order-status")).toHaveText("Paid");
@@ -52,4 +54,10 @@ test("staff move a paid order to Bought and the customer sees it", async ({ page
 
   await page.goto(orderPath);
   await expect(page.getByTestId("order-status")).toHaveText("Bought");
+});
+
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== info.expectedStatus) {
+    console.log(`--- ${info.title} failed at ${page.url()} ---\n${await page.locator("body").innerText().catch(() => "(no body)")}`);
+  }
 });
