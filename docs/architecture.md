@@ -56,7 +56,7 @@ flowchart LR
 | `components/` | UI (`ui/` = shadcn-style primitives) |
 | `lib/db` | Drizzle schema and client |
 | `lib/auth` | OTP senders, login validation, session helpers |
-| `lib/whatsapp` | Cloud API client, template registry, delivery-status webhook |
+| `lib/whatsapp` | Cloud API client, template registry, webhook (delivery statuses + inbound messages), inbound assistant and staff replies, Markdown → WhatsApp text |
 | `lib/notifications`, `lib/jobs` | WhatsApp notification queue/delivery; job publishing (inline or Inngest), quote/FX sweeps |
 | `lib/analytics` | PostHog (client, lazy) and server events; Sentry set-up lives in `instrumentation*.ts` |
 | `lib/receipts` | Signed receipt links and PDF receipts |

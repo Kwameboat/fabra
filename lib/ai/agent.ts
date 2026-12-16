@@ -22,7 +22,7 @@ export interface ChatInput {
   text: string;
   /** Storage path (bucket search-images) of a photo uploaded with this message. */
   imagePath?: string | null;
-  channel?: "app" | "web";
+  channel?: "app" | "web" | "whatsapp";
 }
 
 export interface ChatOutput {
@@ -97,7 +97,7 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   const history = (
     await db.select().from(schema.messages).where(eq(schema.messages.conversationId, conversation.id)).orderBy(desc(schema.messages.createdAt)).limit(HISTORY_MESSAGES)
   ).reverse();
-  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt({ signedIn: !!input.userId }) }, ...toChatMessages(history)];
+  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt({ signedIn: !!input.userId, channel: input.channel ?? "app" }) }, ...toChatMessages(history)];
   // Vision models also get the newest photo itself.
   if (input.imagePath && env().AI_MODE === "openrouter") {
     const lastUser = messages.at(-1);

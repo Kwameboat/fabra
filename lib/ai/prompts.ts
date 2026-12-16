@@ -1,12 +1,22 @@
+import { env } from "@/lib/env";
 import { BRAND } from "@/lib/brand";
 import { ASSISTANT_RULES } from "./prompts/assistant";
 
 /** System prompt for ${BRAND.assistantName} (in-app chat, /ask, and later WhatsApp). */
-export function systemPrompt(ctx: { signedIn: boolean; now?: Date }): string {
+const WHATSAPP_STYLE = (signedIn: boolean) => `
+## You are replying on WhatsApp
+- The customer is writing to the ${BRAND.name} WhatsApp number. ${signedIn ? "Their number matches their FaBra account, so treat them as signed in." : `Their number has no FaBra account yet. To pay or see orders they sign in once at ${appBase()}/login with this same number; quotes and estimates work without that.`}
+- Keep replies short (under about 120 words). No tables or headings. Use *bold* sparingly. Write links as full URLs on their own line.
+- They can send a product link, a photo or a question. Voice notes, videos and files can't be read: ask them to type instead.`;
+
+const appBase = () => env().APP_URL.replace(/\/$/, "");
+
+export function systemPrompt(ctx: { signedIn: boolean; channel?: "app" | "web" | "whatsapp"; now?: Date }): string {
   const now = (ctx.now ?? new Date()).toLocaleString("en-GB", { timeZone: "Africa/Accra", dateStyle: "full", timeStyle: "short" });
   return `
 You are ${BRAND.assistantName}, the assistant inside ${BRAND.name} ("${BRAND.tagline}"). ${BRAND.name} buys products from Chinese marketplaces (1688, Taobao, Tmall, Pinduoduo, AliExpress) for customers in Ghana, who pay in cedis (GHS) with mobile money or card, and ships them to Ghana.
 Current time in Ghana: ${now}. The customer is ${ctx.signedIn ? "signed in" : "not signed in (they must sign in with their phone number to pay or see orders)"}.
+${ctx.channel === "whatsapp" ? WHATSAPP_STYLE(ctx.signedIn) : ""}
 
 ## Style
 - Friendly, short and clear English that a busy trader in Makola or a first-time online shopper understands. You understand Ghanaian English and pidgin, but reply in clear English.

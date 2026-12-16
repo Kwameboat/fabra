@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/admin/table";
+import { ActionForm, field } from "@/components/admin/action-form";
 import { Card } from "@/components/ui/card";
+import { resumeAssistantAction, whatsappReplyAction } from "../../actions";
 import { getConversation } from "@/lib/admin/assistant";
 import { formatPhone } from "@/lib/phone";
 
@@ -13,6 +15,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const data = await getConversation(id);
   if (!data) notFound();
   const { c, phone, messages, tickets } = data;
+  const openTickets = tickets.filter((t) => t.status !== "resolved");
   return (
     <section className="space-y-4">
       <PageTitle aside={<Link href="/admin/assistant" className="text-sm underline">All conversations</Link>}>{c.title ?? "Conversation"}</PageTitle>
@@ -25,7 +28,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           <li key={m.id}>
             <Card className={m.role === "user" ? "bg-ink text-white" : m.role === "tool" ? "bg-secondary text-xs" : ""}>
               <p className="mb-1 text-xs font-semibold uppercase opacity-70">
-                {m.role === "tool" ? `tool result · ${m.toolName}` : m.role}
+                {m.role === "tool" ? `tool result · ${m.toolName}` : m.staffId ? "staff" : m.role}
                 {m.createdAt ? ` · ${m.createdAt.toLocaleTimeString("en-GB", { timeZone: "Africa/Accra" })}` : ""}
                 {rating ? ` · ${rating === 1 ? "👍" : "👎"}` : ""}
               </p>
@@ -39,6 +42,23 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           </li>
         ))}
       </ol>
+      {c.channel === "whatsapp" && c.contactPhone ? (
+        <Card className="space-y-3">
+          <p className="text-sm font-semibold">Reply on WhatsApp</p>
+          <p className="text-xs text-muted-foreground">
+            {openTickets.length ? "A ticket is open, so the assistant is not answering this customer." : "The assistant is answering. Your reply opens a ticket and the assistant goes quiet until you hand the chat back."} {"Free-form replies only work within 24 hours of the customer's last message."}
+          </p>
+          <ActionForm action={whatsappReplyAction} submit="Send on WhatsApp">
+            <input type="hidden" name="conversationId" value={c.id} />
+            <textarea name="body" required maxLength={4000} rows={3} aria-label="Reply" className={`${field} h-auto w-full py-2`} />
+          </ActionForm>
+          {openTickets.length ? (
+            <ActionForm action={resumeAssistantAction} submit="Hand back to the assistant" variant="outline">
+              <input type="hidden" name="conversationId" value={c.id} />
+            </ActionForm>
+          ) : null}
+        </Card>
+      ) : null}
     </section>
   );
 }

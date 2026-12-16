@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { parseInbound, recordInbound, type InboundMessage } from "./inbound";
 import { MOCK_WHATSAPP_APP_SECRET, MOCK_WHATSAPP_VERIFY_TOKEN, verifyMetaSignature } from "./signature";
 
 export function whatsappSecrets() {
@@ -51,6 +52,8 @@ const FROM: Record<Delivery, Array<"queued" | "sent" | "delivered">> = {
 export interface WhatsAppWebhookResult {
   status: number;
   body: { ok: boolean; updated?: number; inbound?: number; error?: string };
+  /** New inbound messages (stored, not yet answered). The caller publishes a job for each. */
+  inboundIds?: string[];
 }
 
 /** Verifies the signature and applies message status updates. Re-deliveries are harmless. */
@@ -65,6 +68,7 @@ export async function handleWhatsAppWebhook(raw: string, signature: string | nul
   }
   let updated = 0;
   let inbound = 0;
+  const incoming: InboundMessage[] = [];
   for (const entry of payload.entry) {
     for (const change of entry.changes) {
       for (const s of change.value.statuses ?? []) {
@@ -78,10 +82,14 @@ export async function handleWhatsAppWebhook(raw: string, signature: string | nul
           .returning({ id: schema.notifications.id });
         updated += rows.length;
       }
-      // Inbound customer messages are answered by the assistant from M9; for now they are only counted.
-      inbound += change.value.messages?.length ?? 0;
+      for (const m of change.value.messages ?? []) {
+        const parsed = parseInbound(m as Parameters<typeof parseInbound>[0]);
+        if (parsed) incoming.push(parsed);
+      }
     }
   }
-  if (inbound) logger.info({ inbound }, "WhatsApp inbound messages received (handled from M9)");
-  return { status: 200, body: { ok: true, updated, inbound } };
+  const inboundIds = await recordInbound(incoming);
+  inbound = inboundIds.length;
+  if (incoming.length) logger.info({ received: incoming.length, new: inbound }, "WhatsApp inbound messages");
+  return { status: 200, body: { ok: true, updated, inbound }, inboundIds };
 }

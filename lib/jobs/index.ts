@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/whatsapp";
+import { answerInbound } from "@/lib/whatsapp/inbound";
 import { inngest } from "./client";
 import type { JobEvents, JobName } from "./events";
 import { queueBalanceUpdate, queueLeadQuote, queueRefundUpdate, queueStatusUpdate } from "./handlers";
@@ -11,6 +12,7 @@ const INLINE: { [N in JobName]: (data: JobEvents[N]) => Promise<string | null> }
   "order/balance.raised": queueBalanceUpdate,
   "order/refund.issued": queueRefundUpdate,
   "lead/quote.sent": queueLeadQuote,
+  "whatsapp/message.received": ({ inboundId }) => answerInbound(inboundId),
 };
 
 /**

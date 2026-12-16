@@ -7,6 +7,8 @@ import { articleInput, draftArticleFromGap, saveArticle, setGapStatus, setTicket
 import { AdminError } from "@/lib/admin/orders";
 import { requireStaff } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
+import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/whatsapp";
+import { resumeAssistant, staffReply, WhatsAppReplyError } from "@/lib/whatsapp/inbound";
 
 interface ActionState {
   ok?: string;
@@ -21,7 +23,7 @@ async function run(fn: (userId: string) => Promise<string | void>): Promise<Acti
     revalidatePath("/ask", "layout");
     return { ok };
   } catch (err) {
-    if (err instanceof AdminError || err instanceof z.ZodError) return { error: err instanceof z.ZodError ? (err.issues[0]?.message ?? "Check the form") : err.message };
+    if (err instanceof AdminError || err instanceof WhatsAppReplyError || err instanceof z.ZodError) return { error: err instanceof z.ZodError ? (err.issues[0]?.message ?? "Check the form") : err.message };
     logger.error({ err: (err as Error).message }, "assistant admin action failed");
     return { error: "Something went wrong. Please try again." };
   }
@@ -73,5 +75,27 @@ export async function ticketStatusAction(_p: ActionState, fd: FormData): Promise
   return run(async (userId) => {
     await setTicketStatus(uuid.parse(fd.get("ticketId")), z.enum(["open", "pending", "resolved"]).parse(fd.get("status")), userId);
     return "Updated";
+  });
+}
+
+/** Staff types a WhatsApp reply in a conversation (sent right away; the assistant stays quiet while a ticket is open). */
+export async function whatsappReplyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const conversationId = uuid.parse(fd.get("conversationId"));
+    const notificationId = await staffReply(conversationId, String(fd.get("body") ?? ""), userId);
+    try {
+      await deliverWhatsApp(notificationId);
+    } catch (err) {
+      await markNotificationFailed(notificationId, (err as Error).message);
+      throw new WhatsAppReplyError("WhatsApp didn't accept the message. Check the notification log and try again.");
+    }
+    return "Sent on WhatsApp";
+  });
+}
+
+export async function resumeAssistantAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    await resumeAssistant(uuid.parse(fd.get("conversationId")), userId);
+    return "The assistant will answer this customer again";
   });
 }

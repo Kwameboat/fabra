@@ -3,6 +3,7 @@ import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/wha
 import { inngest } from "@/lib/jobs/client";
 import type { JobEvents } from "@/lib/jobs/events";
 import { queueBalanceUpdate, queueRefundUpdate, queueLeadQuote, queueStatusUpdate } from "@/lib/jobs/handlers";
+import { answerInbound } from "@/lib/whatsapp/inbound";
 import { refreshFxHourly, sweepQuotes } from "@/lib/jobs/sweeps";
 
 const RETRIES = 5;
@@ -38,6 +39,8 @@ export function functions() {
     notifier("notify-balance-due", "order/balance.raised", queueBalanceUpdate),
     notifier("notify-refund-issued", "order/refund.issued", queueRefundUpdate),
     notifier("notify-lead-quote", "lead/quote.sent", queueLeadQuote),
+    // Answering is claimed once per message (retries never answer twice); delivery of the reply retries.
+    notifier("answer-whatsapp-message", "whatsapp/message.received", ({ inboundId }) => answerInbound(inboundId)),
     client.createFunction({ id: "sweep-quotes", retries: 2, triggers: [{ cron: "*/15 * * * *" }] }, async ({ step }) => step.run("sweep", () => sweepQuotes())),
     client.createFunction({ id: "refresh-fx", retries: 2, triggers: [{ cron: "0 * * * *" }] }, async ({ step }) => step.run("refresh", () => refreshFxHourly())),
   ];

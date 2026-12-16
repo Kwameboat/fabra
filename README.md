@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M8** (hardening: coverage thresholds on the money logic, lazy-loaded Sentry and PostHog, home page under the 150 KB JS budget, Lighthouse 93 to 97 performance and 100 accessibility on mobile, CSP and security headers, tighter database grants, security review and go-live checklist. Plus M7.5: shipping estimator: `/ship` calculator for any origin to Ghana with item presets, price ranges per method, shareable estimates, firm-quote leads with WhatsApp quotes and Paystack payment links, rate cards with CSV import/export, duty config, assistant tools. Plus M7: refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M9, part 1** (customers can message the FaBra WhatsApp number and the assistant answers with the same tools as the app: link quotes, payment links, order status, shipping estimates, hand-off to staff, who can reply from `/admin`. Plus M8: hardening: coverage thresholds on the money logic, lazy-loaded Sentry and PostHog, home page under the 150 KB JS budget, Lighthouse 93 to 97 performance and 100 accessibility on mobile, CSP and security headers, tighter database grants, security review and go-live checklist. Plus M7.5: shipping estimator: `/ship` calculator for any origin to Ghana with item presets, price ranges per method, shareable estimates, firm-quote leads with WhatsApp quotes and Paystack payment links, rate cards with CSV import/export, duty config, assistant tools. Plus M7: refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -21,7 +21,7 @@ pnpm db:seed             # placeholder pricing config, pickup points, admin user
 pnpm dev                 # http://localhost:3000
 ```
 
-Sign in with any Ghanaian number: the code appears in the **dev WhatsApp inbox** at http://localhost:3000/dev/inbox.
+Sign in with any Ghanaian number: the code appears in the **dev WhatsApp inbox** at http://localhost:3000/dev/inbox. The same page lets you write to FaBra on WhatsApp as a customer and see the assistant's reply.
 
 Try a quote: paste `https://detail.1688.com/offer/624596478123.html` on the home page (or any valid 1688/Taobao/Tmall/Pinduoduo/AliExpress product link; the mock catalogue returns a stand-in product for unknown ids).
 
@@ -70,7 +70,7 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 - [x] **M7** Refunds, balance payments, credits, reports
 - [x] **M7.5** Global shipping estimator
 - [x] **M8** Hardening, docs, go-live checklist
-- [ ] **M9** WhatsApp inbound agent, real catalogue adapter, partner API
+- [ ] **M9** WhatsApp inbound agent (done), real catalogue adapter, partner API (waiting on provider choice)
 
 ## Docs
 

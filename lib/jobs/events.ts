@@ -6,6 +6,7 @@ export interface JobEvents {
   "order/balance.raised": { orderId: string; amountMinor: number; reason: string };
   "order/refund.issued": { orderId: string; amountMinor: number; toCredit: boolean };
   "lead/quote.sent": { leadId: string; reference: string };
+  "whatsapp/message.received": { inboundId: string };
 }
 
 export type JobName = keyof JobEvents;

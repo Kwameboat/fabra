@@ -137,3 +137,16 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
 - **Database grants:** client roles lost INSERT/UPDATE/DELETE on every public table except own addresses and cart rows, plus `users(name, email, whatsapp_opt_in)`. The app never wrote through PostgREST, so nothing changed for users.
 - **Same-origin check** on state-changing JSON/multipart route handlers (server actions already have Next.js's Origin check).
 - **Dependency audit:** 0 high or critical; 5 moderate in dev-only or unreachable transitive packages (details in `docs/security-review.md`). `semver` pinned with a pnpm override.
+
+## M9 (part 1: WhatsApp inbound assistant)
+
+- **Same agent, same tools.** Messages to the FaBra WhatsApp number go through the in-app assistant (`chat()` with `channel = whatsapp`), so link quotes, photo search, payment links, order status, estimates and hand-off all work on WhatsApp. The system prompt adds a WhatsApp section (short, no tables, full URLs); answers are converted from Markdown to WhatsApp formatting (`lib/whatsapp/format.ts`).
+- **Who is writing:** a number that matches a FaBra account is treated as that signed-in customer (Meta has verified the sender owns the number, the same proof as our OTP). Other numbers are guests keyed `wa:<number>` with the higher "shared a phone" daily limit; to pay they sign in once with the same number.
+- **One message, one answer.** Inbound messages are stored in `whatsapp_inbound` (unique Meta message id, so re-deliveries are ignored), then a `whatsapp/message.received` job answers. The row is claimed before answering, so job retries never answer twice; only the reply's delivery is retried. The webhook returns 200 first and publishes in `after()`: Meta retries slow webhooks. Production must use `JOBS_MODE=inngest` (inline mode runs the model inside that request).
+- **Conversations:** one per number, continued while the last message is under 24 hours old, otherwise a new one starts.
+- **Replies are free-form service messages** (`notifications.template = 'text'`, cost category `service`), which Meta allows within 24 hours of the customer's last message. Our replies are always immediate. Staff replies check the window and refuse outside it (only approved templates are allowed then).
+- **Hand-off:** when the assistant opens a ticket, or staff reply from the admin panel (which opens one), the assistant goes quiet for that chat. New customer messages are stored and reopen the ticket. "Hand back to the assistant" resolves the ticket.
+- **STOP / START** (whole message) switch order updates off/on for account holders and are confirmed; customers can still chat.
+- **Photos** are downloaded from Meta (host checked, 8 MB limit), re-encoded and used for image search. Voice notes, videos, stickers, files and locations get a polite "please type" reply. Mock mode can't fetch media.
+- **Dev:** `/dev/inbox` has a "write to FaBra on WhatsApp" form that goes through the same path as the webhook.
+- **Not yet (rest of M9):** the real catalogue adapter mapping and the ApiPartner both depend on which providers FaBra signs with.

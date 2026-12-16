@@ -67,8 +67,20 @@ export async function queueWhatsAppToContact<N extends TemplateName>(input: Omit
   return row!.id;
 }
 
+/** Template name stored on free-form text replies (assistant and staff answers inside the 24-hour window). */
+export const FREE_TEXT = "text";
+
+/** Queues a free-form text reply. Only valid within 24 hours of the customer's last message (checked by callers). */
+export async function queueWhatsAppText(input: { toPhone: string; body: string; userId?: string | null }): Promise<string> {
+  const [row] = await db
+    .insert(schema.notifications)
+    .values({ userId: input.userId ?? null, channel: "whatsapp", toPhone: input.toPhone, template: FREE_TEXT, params: {}, body: input.body, status: "queued", costCategory: "service" })
+    .returning({ id: schema.notifications.id });
+  return row!.id;
+}
+
 let client: WhatsAppCloudClient | undefined;
-function cloud() {
+export function cloud() {
   const e = env();
   client ??= new WhatsAppCloudClient({ apiVersion: e.WHATSAPP_API_VERSION, phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID, accessToken: e.WHATSAPP_ACCESS_TOKEN });
   return client;
@@ -82,6 +94,16 @@ export async function deliverWhatsApp(notificationId: string): Promise<"sent" | 
     await db.update(schema.notifications).set({ status: "mock", updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
     logger.info({ template: n.template, to: n.toPhone }, "Mock WhatsApp recorded in dev inbox");
     return "mock";
+  }
+  if (n.template === FREE_TEXT) {
+    try {
+      const { messageId } = await cloud().sendText(n.toPhone, n.body ?? "");
+      await db.update(schema.notifications).set({ status: "sent", providerMessageId: messageId, updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+      return "sent";
+    } catch (err) {
+      await db.update(schema.notifications).set({ error: (err as Error).message.slice(0, 500), updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+      throw err;
+    }
   }
   const template = n.template as TemplateName;
   const { _button, ...rest } = n.params as Record<string, string>;

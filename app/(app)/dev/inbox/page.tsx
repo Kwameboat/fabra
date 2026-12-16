@@ -1,9 +1,12 @@
 import { desc } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { db, schema } from "@/lib/db";
 import { devToolsEnabled } from "@/lib/env";
 import { formatPhone } from "@/lib/phone";
+import { simulateInbound } from "./actions";
 
 export const metadata = { title: "Dev WhatsApp inbox", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -16,6 +19,14 @@ export default async function DevInboxPage() {
     <section className="space-y-4">
       <h1 className="text-2xl font-bold">Dev WhatsApp inbox</h1>
       <p className="text-sm text-muted-foreground">Mock mode: nothing is really sent. Newest first.</p>
+      <Card>
+        <form action={simulateInbound} className="space-y-2" aria-label="Message FaBra on WhatsApp">
+          <p className="text-sm font-semibold">Write to FaBra on WhatsApp (as a customer)</p>
+          <Input name="phone" defaultValue="+233241234567" aria-label="From number" required />
+          <Input name="text" placeholder="Paste a product link or ask a question" aria-label="Message" required />
+          <Button type="submit" size="sm">Send</Button>
+        </form>
+      </Card>
       {rows.length === 0 ? <p>No messages yet.</p> : null}
       <ul className="space-y-3">
         {rows.map((n) => (

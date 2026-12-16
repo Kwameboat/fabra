@@ -634,6 +634,8 @@ export const messages = pgTable(
     toolCallId: text("tool_call_id"),
     sources: jsonb("sources"),
     imagePath: text("image_path"),
+    /** Staff member who wrote this message by hand (WhatsApp replies from the admin panel). */
+    staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -644,6 +646,28 @@ export const messages = pgTable(
       using: sql`exists (select 1 from public.conversations c where c.id = conversation_id and c.user_id = ${authUid})`,
     }),
   ],
+).enableRLS();
+
+/** Messages customers send to the FaBra WhatsApp number (one row per Meta message id, so re-deliveries are ignored). */
+export const whatsappInbound = pgTable(
+  "whatsapp_inbound",
+  {
+    id: id(),
+    waMessageId: text("wa_message_id").notNull(),
+    fromPhone: text("from_phone").notNull(),
+    /** Meta message type: text, image, interactive, button, audio, ... */
+    type: text("type").notNull(),
+    text: text("text"),
+    mediaId: text("media_id"),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+    /** received → answered | handed_off | opted_out | ignored | failed */
+    status: text("status").notNull().default("received"),
+    error: text("error"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("whatsapp_inbound_wa_id_uq").on(t.waMessageId), index("whatsapp_inbound_phone_idx").on(t.fromPhone, t.receivedAt)],
 ).enableRLS();
 
 export const supportTickets = pgTable(
