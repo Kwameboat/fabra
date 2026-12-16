@@ -17,6 +17,7 @@ test("staff move a paid order to Bought and the customer sees it", async ({ page
   await page.getByRole("spinbutton").fill("10");
   await page.getByRole("button", { name: "Get my price in GHS" }).click();
   await page.getByRole("link", { name: "Pay with MoMo or card" }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
   await signIn(page, new URL(page.url()).searchParams.get("next")!);
   await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/);
   await page.getByRole("button", { name: "Pay with MoMo or card" }).click();
