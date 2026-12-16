@@ -53,7 +53,7 @@ test("cart quote with door delivery; a failed payment can be retried", async ({ 
   await page.getByRole("link", { name: "Pay with MoMo or card" }).click();
 
   await page.getByLabel("Deliver to me").check();
-  await page.getByLabel("Region").selectOption("Greater Accra");
+  await page.getByLabel("Region", { exact: true }).selectOption("Greater Accra");
   await page.getByLabel("Town or city").fill("Accra");
   await expect(page.getByText("Delivery in Ghana")).toBeVisible();
   await page.getByRole("button", { name: "Pay with MoMo or card" }).click();
