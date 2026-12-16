@@ -1,3 +1,4 @@
+import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { KenteStripe, Logo } from "@/components/brand/logo";
 
@@ -8,9 +9,14 @@ export function AppHeader() {
         <Link href="/" aria-label="FaBra home" className="flex min-h-11 items-center">
           <Logo size={30} />
         </Link>
-        <Link href="/profile" className="flex min-h-11 items-center px-2 text-sm font-medium text-ink underline-offset-4 hover:underline">
-          Account
-        </Link>
+        <nav className="flex items-center gap-1">
+          <Link href="/cart" aria-label="Cart" className="flex min-h-11 min-w-11 items-center justify-center text-ink">
+            <ShoppingCart className="size-5" aria-hidden />
+          </Link>
+          <Link href="/profile" className="flex min-h-11 items-center px-2 text-sm font-medium text-ink underline-offset-4 hover:underline">
+            Account
+          </Link>
+        </nav>
       </div>
       <KenteStripe />
     </header>

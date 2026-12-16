@@ -1,0 +1,101 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`order state machine > matches the full transition table (snapshot) 1`] = `
+{
+  "ARRIVED_GHANA": [
+    "CUSTOMS_CLEARED",
+    "ON_HOLD",
+    "PROBLEM",
+  ],
+  "AT_CHINA_WAREHOUSE": [
+    "ON_HOLD",
+    "PROBLEM",
+    "QC_DONE",
+    "REFUND_PENDING",
+  ],
+  "AWAITING_PAYMENT": [
+    "CANCELLED",
+    "PAID",
+  ],
+  "CANCELLED": [],
+  "CUSTOMS_CLEARED": [
+    "ON_HOLD",
+    "OUT_FOR_DELIVERY",
+    "PROBLEM",
+    "READY_FOR_PICKUP",
+  ],
+  "DELIVERED": [],
+  "IN_BATCH": [
+    "ON_HOLD",
+    "PROBLEM",
+    "QC_DONE",
+    "SHIPPED",
+  ],
+  "ON_HOLD": [
+    "PROBLEM",
+    "REFUND_PENDING",
+    "SHIPPED",
+  ],
+  "OUT_FOR_DELIVERY": [
+    "DELIVERED",
+    "ON_HOLD",
+    "PROBLEM",
+    "READY_FOR_PICKUP",
+  ],
+  "PAID": [
+    "ON_HOLD",
+    "PROBLEM",
+    "PURCHASING",
+    "REFUND_PENDING",
+  ],
+  "PARTIALLY_REFUNDED": [
+    "ON_HOLD",
+    "PROBLEM",
+    "REFUND_PENDING",
+    "SHIPPED",
+  ],
+  "PROBLEM": [
+    "ON_HOLD",
+    "REFUND_PENDING",
+    "SHIPPED",
+  ],
+  "PURCHASED": [
+    "AT_CHINA_WAREHOUSE",
+    "ON_HOLD",
+    "PROBLEM",
+    "REFUND_PENDING",
+  ],
+  "PURCHASING": [
+    "ON_HOLD",
+    "PROBLEM",
+    "PURCHASED",
+    "REFUND_PENDING",
+  ],
+  "QC_DONE": [
+    "IN_BATCH",
+    "ON_HOLD",
+    "PROBLEM",
+    "REFUND_PENDING",
+  ],
+  "QUOTED": [
+    "AWAITING_PAYMENT",
+    "CANCELLED",
+  ],
+  "READY_FOR_PICKUP": [
+    "DELIVERED",
+    "ON_HOLD",
+    "OUT_FOR_DELIVERY",
+    "PROBLEM",
+  ],
+  "REFUNDED": [],
+  "REFUND_PENDING": [
+    "PARTIALLY_REFUNDED",
+    "REFUNDED",
+  ],
+  "SHIPPED": [
+    "ARRIVED_GHANA",
+    "ON_HOLD",
+    "PROBLEM",
+  ],
+}
+`;

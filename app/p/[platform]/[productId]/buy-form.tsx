@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { Product } from "@/lib/catalog/types";
 import { findVariant, variantOptions } from "@/lib/catalog/variants";
 import { cn } from "@/lib/utils";
-import { getQuote, type QuoteFormState } from "./actions";
+import { addToCartAction, getQuote, type QuoteFormState } from "./actions";
 
 type Props = Pick<Product, "platform" | "productId" | "variants" | "moq">;
 
@@ -16,7 +16,10 @@ export function BuyForm(product: Props) {
     product.variants.length === 1 ? { ...product.variants[0]!.attributes } : {},
   );
   const [qty, setQty] = useState(product.moq);
-  const [state, action, pending] = useActionState<QuoteFormState, FormData>(getQuote, {});
+  const [quoteState, action, quotePending] = useActionState<QuoteFormState, FormData>(getQuote, {});
+  const [cartState, cartAction, cartPending] = useActionState<QuoteFormState, FormData>(addToCartAction, {});
+  const pending = quotePending || cartPending;
+  const error = cartState.error ?? quoteState.error;
   const variant = findVariant(product, selection);
   const outOfStock = variant?.stock === 0;
 
@@ -91,15 +94,18 @@ export function BuyForm(product: Props) {
         </label>
       </fieldset>
 
-      {state.error ? (
+      {error ? (
         <p role="alert" className="text-sm font-medium text-destructive">
-          {state.error}
+          {error}
         </p>
       ) : null}
       {outOfStock ? <p className="text-sm font-medium text-destructive">That option is out of stock.</p> : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={pending || !variant || outOfStock}>
-        {pending ? "Working out your price…" : variant ? "Get my price in GHS" : "Choose an option"}
+        {quotePending ? "Working out your price…" : variant ? "Get my price in GHS" : "Choose an option"}
+      </Button>
+      <Button type="submit" formAction={cartAction} variant="outline" size="lg" className="w-full" disabled={pending || !variant || outOfStock}>
+        {cartPending ? "Adding…" : "Add to cart"}
       </Button>
     </form>
   );

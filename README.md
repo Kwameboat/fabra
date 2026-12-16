@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M2** (M1 + link parsing, mock catalogue, product page, pricing engine and GHS quotes). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M3** (M2 + Paystack payments with a mock checkout, orders and their state machine, cart, checkout with pickup or delivery, order tracking, profile and data rights). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -38,7 +38,7 @@ Try a quote: paste `https://detail.1688.com/offer/624596478123.html` on the home
 | `pnpm db:seed` | Seed placeholder data |
 | `pnpm brand:assets` | Regenerate logo lockups, PWA icons and favicon from the master SVG |
 
-DB integration tests (RLS) run when `TEST_DATABASE_URL` points at a Postgres with pgvector prepared by `scripts/db-test-setup.sh`.
+DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_URL` points at a Postgres with pgvector prepared by `scripts/db-test-setup.sh`.
 
 ## Switching integrations to live
 
@@ -47,15 +47,16 @@ DB integration tests (RLS) run when `TEST_DATABASE_URL` points at a Postgres wit
 | WhatsApp + OTP | `WHATSAPP_MODE=mock` → `/dev/inbox` | `WHATSAPP_MODE=live` + `WHATSAPP_*` vars, approved `otp_code` template (`docs/whatsapp-templates.md`) |
 | Product catalogue | `CATALOG_PROVIDER=mock` | `CATALOG_PROVIDER=http` + `CATALOG_BASE_URL`, `CATALOG_API_KEY`; implement the field mapping in `lib/catalog/http-provider.ts` |
 | Exchange rates | `FX_PROVIDER=mock` (placeholder rates) | `FX_PROVIDER=http` + `FX_API_URL` (+ `FX_API_KEY`) |
+| Payments | `PAYSTACK_MODE=mock` → `/dev/checkout` (success/fail buttons) | `PAYSTACK_MODE=live` + `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`; webhook URL `https://<app>/api/webhooks/paystack` in the Paystack dashboard |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
-More integrations (catalogue, Paystack, Inngest, OpenRouter) are added in later milestones; each gets a row here.
+More integrations (Inngest, OpenRouter) are added in later milestones; each gets a row here.
 
 ## Milestones
 
 - [x] **M1** Scaffold, tooling, CI, DB schema + migrations + RLS, phone OTP (mock sender), PWA shell
 - [x] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
-- [ ] **M3** Paystack, orders, state machine, cart/checkout
+- [x] **M3** Paystack, orders, state machine, cart/checkout
 - [ ] **M4** Admin panel
 - [ ] **M5** WhatsApp notifications via Inngest; receipts
 - [ ] **M6** OpenRouter wrapper, agent chat, FaBra Assistant

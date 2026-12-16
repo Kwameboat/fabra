@@ -14,6 +14,7 @@ export const CONFIG: PricingConfig = {
   weight_tolerance_bps: 1000,
   default_weight_kg_by_category: { default: 0.5, clothing: 0.4 },
   default_cbm_per_kg: 0.005,
+  delivery_fee_minor_by_region: { default: 6000, "Greater Accra": 3000, Ashanti: 4500 },
 };
 
 export const FX = { CNY_GHS: "2.05", USD_GHS: "14.8" };

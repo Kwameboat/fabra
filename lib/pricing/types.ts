@@ -17,6 +17,8 @@ export const pricingConfigSchema = z.object({
   default_weight_kg_by_category: z.record(z.string(), z.number().positive()),
   /** Volume estimate when dimensions are unknown (sea freight), e.g. 0.005 m³ per kg. */
   default_cbm_per_kg: z.number().positive(),
+  /** Door delivery inside Ghana, by region (GHS minor). `default` covers regions not listed. */
+  delivery_fee_minor_by_region: z.object({ default: z.number().int().nonnegative() }).catchall(z.number().int().nonnegative()),
 });
 export type PricingConfig = z.infer<typeof pricingConfigSchema>;
 

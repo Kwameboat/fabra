@@ -65,7 +65,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Prepare and seed test database
-        run: scripts/db-test-setup.sh && pnpm db:seed
+        run: scripts/db-test-setup.sh
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
@@ -99,8 +99,9 @@ jobs:
           pnpm exec supabase status -o env \
             | sed -n -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' -e 's/^DB_URL=/DATABASE_URL=/p' \
             | tr -d '"' >> "$GITHUB_ENV"
+      - run: pnpm db:seed
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e tests/e2e/login.spec.ts
+      - run: pnpm test:e2e tests/e2e/login.spec.ts tests/e2e/checkout.spec.ts
         env:
           E2E_SERVER_LOGS: "1"
       - name: Supabase Auth logs

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+import { addToCart, CartError } from "@/lib/cart/service";
 import { platformSchema } from "@/lib/catalog/types";
 import { logger } from "@/lib/logger";
 import { createQuote, QuoteError } from "@/lib/quotes/service";
@@ -44,4 +45,19 @@ export async function getQuote(_prev: QuoteFormState, formData: FormData): Promi
     return { error: "We couldn't make your quote right now. Please try again." };
   }
   redirect(`/quotes/${quoteId}`);
+}
+
+export async function addToCartAction(_prev: QuoteFormState, formData: FormData): Promise<QuoteFormState> {
+  const parsed = schema.omit({ method: true }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Please choose an option and a quantity." };
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/p/${parsed.data.platform}/${parsed.data.productId}`)}`);
+  try {
+    await addToCart(user.id, parsed.data);
+  } catch (err) {
+    if (err instanceof CartError) return { error: err.message };
+    logger.error({ err: (err as Error).message }, "addToCart failed");
+    return { error: "We couldn't add that to your cart. Please try again." };
+  }
+  redirect("/cart");
 }

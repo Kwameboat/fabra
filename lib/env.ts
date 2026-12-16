@@ -39,6 +39,10 @@ const serverSchema = z.object({
   FX_API_URL: z.string().default(""),
   FX_API_KEY: z.string().default(""),
 
+  PAYSTACK_MODE: z.enum(["mock", "live"]).default("mock"),
+  PAYSTACK_SECRET_KEY: z.string().default(""),
+  PAYSTACK_PUBLIC_KEY: z.string().default(""),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -64,6 +68,7 @@ function assertLiveConfig(e: ServerEnv) {
   if (e.CATALOG_PROVIDER === "http" && (!e.CATALOG_BASE_URL || !e.CATALOG_API_KEY)) {
     throw new Error("CATALOG_BASE_URL and CATALOG_API_KEY are required when CATALOG_PROVIDER=http");
   }
+  if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
   if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
   if (e.WHATSAPP_MODE === "live") {
     for (const k of ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const) {

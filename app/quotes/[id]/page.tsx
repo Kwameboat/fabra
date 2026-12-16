@@ -3,7 +3,7 @@ import { Clock, Info } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExpiryCountdown } from "@/components/quote/expiry-countdown";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { Product, Variant } from "@/lib/catalog/types";
@@ -97,16 +97,16 @@ export default async function QuotePage({ params }: Props) {
           Quote expired
         </Button>
       ) : (
-        <Button className="w-full" size="lg" disabled title="Payments arrive in the next update">
-          Pay with MoMo or card (coming next)
-        </Button>
+        <Link href={`/checkout/${quote.id}`} className={buttonVariants({ size: "lg", className: "w-full" })}>
+          Pay with MoMo or card
+        </Link>
       )}
       {!user ? (
         <p className="text-center text-sm">
           <Link href={`/login?next=/quotes/${quote.id}`} className="underline">
             Sign in
           </Link>{" "}
-          to save this quote and pay.
+          to pay. Your quote comes with you.
         </p>
       ) : null}
     </section>

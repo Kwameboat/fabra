@@ -29,6 +29,11 @@ export const PRICING_DEFAULTS: { key: string; value: unknown; description: strin
     value: { default: 0.5, clothing: 0.4, shoes: 1.0, electronics: 0.8, home: 1.5, beauty: 0.3 },
     description: "Used when a product has no weight; the quote line is marked estimated. PLACEHOLDER.",
   },
+  {
+    key: "delivery_fee_minor_by_region",
+    value: { default: 6000, "Greater Accra": 3000, Ashanti: 4500 },
+    description: "Door delivery fee in Ghana by region (pesewas); `default` for other regions. PLACEHOLDER.",
+  },
   { key: "default_cbm_per_kg", value: 0.005, description: "Volume estimate for sea freight when dimensions are unknown (m³ per kg). PLACEHOLDER." },
 ];
 
