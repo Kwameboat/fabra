@@ -28,3 +28,17 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
 - **Embedding size is 1536** (`knowledge_chunks.embedding`). If the M6 embedding model has a different size, a migration changes the column before any data exists.
 - **Storage buckets** (`search-images`, `qc-photos`, `lead-photos`, `receipts`) are private with size and MIME limits; files are served by signed URLs.
 - **Placeholder domain** `fabra.example` (for `phone@noemail.<domain>` emails) until a real domain is chosen; set `APP_EMAIL_DOMAIN`.
+
+## M2
+
+- **Shipping engine core built now** (`lib/shipping/engine.ts`): volumetric weight, chargeable weight with rounding, sea W/M rule, weight breaks, minimum charge, surcharges. China purchases price freight from the China→Ghana `rate_cards` rows (air = per kg, sea = LCL per CBM). M7.5 adds lane matching, presets, ranges and the public calculator on top.
+- **Purchase freight without dimensions.** Marketplace listings rarely give box sizes, so air uses actual weight and sea estimates volume from weight with `default_cbm_per_kg`. Both are marked "estimate" and settled at the China warehouse.
+- **Duty is value-weighted** across item categories when a cart mixes categories: `(goods + freight) × Σ(item value × category %) / Σ item value`. All seeded duty figures are `[VERIFY]` placeholders.
+- **China domestic delivery is charged once per seller** (`china_delivery_default_cny_minor`).
+- **Rounding.** Every conversion and percentage rounds up to the next pesewa; the total rounds up to the next GH₵1 and the difference is shown as a "Rounding" line so lines always add up to the total.
+- **Anonymous quotes are allowed** (lower friction from shared links); payment needs sign-in. A quote made while signed in is only visible to that user; an anonymous quote is visible to anyone with its unguessable link and holds no personal data.
+- **Restricted items** (e.g. medicines) are blocked from self-service quotes like prohibited items; batteries and liquids are allowed and add the rate card's special-cargo surcharge by air.
+- **Price tiers** (1688 quantity breaks) describe the base price; a variant priced above the first tier keeps that premium at every tier.
+- **Short links** (m.tb.cn, qr.1688.com, a.aliexpress.com, p.pinduoduo.com) are resolved server-side by following redirects, only ever to marketplace hosts (SSRF guard), max 5 hops, 5 s timeout.
+- **Mock FX rates** (CNY→GHS 2.05, USD→GHS 14.80) are placeholders, not market rates. Rates are stored in `fx_rates` and each quote stores the exact rates it used.
+- **Translation** of Chinese titles is deferred to M6 (needs the OpenRouter client); mock products already carry English titles, and the HTTP adapter will call the translator once it exists.

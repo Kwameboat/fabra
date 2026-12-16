@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M1** (scaffold, database schema with RLS, phone OTP login, PWA shell). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M2** (M1 + link parsing, mock catalogue, product page, pricing engine and GHS quotes). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -22,6 +22,8 @@ pnpm dev                 # http://localhost:3000
 ```
 
 Sign in with any Ghanaian number: the code appears in the **dev WhatsApp inbox** at http://localhost:3000/dev/inbox.
+
+Try a quote: paste `https://detail.1688.com/offer/624596478123.html` on the home page (or any valid 1688/Taobao/Tmall/Pinduoduo/AliExpress product link; the mock catalogue returns a stand-in product for unknown ids).
 
 ## Scripts
 
@@ -43,6 +45,8 @@ DB integration tests (RLS) run when `TEST_DATABASE_URL` points at a Postgres wit
 | Integration | Mock (default) | Live |
 | --- | --- | --- |
 | WhatsApp + OTP | `WHATSAPP_MODE=mock` → `/dev/inbox` | `WHATSAPP_MODE=live` + `WHATSAPP_*` vars, approved `otp_code` template (`docs/whatsapp-templates.md`) |
+| Product catalogue | `CATALOG_PROVIDER=mock` | `CATALOG_PROVIDER=http` + `CATALOG_BASE_URL`, `CATALOG_API_KEY`; implement the field mapping in `lib/catalog/http-provider.ts` |
+| Exchange rates | `FX_PROVIDER=mock` (placeholder rates) | `FX_PROVIDER=http` + `FX_API_URL` (+ `FX_API_KEY`) |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
 More integrations (catalogue, Paystack, Inngest, OpenRouter) are added in later milestones; each gets a row here.
@@ -50,7 +54,7 @@ More integrations (catalogue, Paystack, Inngest, OpenRouter) are added in later 
 ## Milestones
 
 - [x] **M1** Scaffold, tooling, CI, DB schema + migrations + RLS, phone OTP (mock sender), PWA shell
-- [ ] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
+- [x] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
 - [ ] **M3** Paystack, orders, state machine, cart/checkout
 - [ ] **M4** Admin panel
 - [ ] **M5** WhatsApp notifications via Inngest; receipts

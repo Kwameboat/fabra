@@ -8,7 +8,10 @@ end $$;
 create schema if not exists extensions;
 create schema if not exists auth;
 create schema if not exists storage;
-create table if not exists auth.users (id uuid primary key, phone text unique, email varchar(255), created_at timestamptz default now());
+create table if not exists auth.users (
+  id uuid primary key, phone text unique, email varchar(255), created_at timestamptz default now(),
+  phone_confirmed_at timestamptz, aud varchar(255), role varchar(255), instance_id uuid
+);
 create or replace function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create table if not exists storage.buckets (

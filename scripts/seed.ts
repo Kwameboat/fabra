@@ -29,6 +29,85 @@ export const PRICING_DEFAULTS: { key: string; value: unknown; description: strin
     value: { default: 0.5, clothing: 0.4, shoes: 1.0, electronics: 0.8, home: 1.5, beauty: 0.3 },
     description: "Used when a product has no weight; the quote line is marked estimated. PLACEHOLDER.",
   },
+  { key: "default_cbm_per_kg", value: 0.005, description: "Volume estimate for sea freight when dimensions are unknown (m³ per kg). PLACEHOLDER." },
+];
+
+/** China -> Ghana purchase lanes. PLACEHOLDER rates: replace with your forwarder's rate sheet. */
+const PURCHASE_RATE_CARDS = [
+  {
+    name: "China → Ghana air (PLACEHOLDER)",
+    originCountry: "CN",
+    originRegion: "China",
+    destCountry: "GH",
+    method: "air" as const,
+    cargoType: "general" as const,
+    pricing: {
+      type: "per_kg",
+      roundingKg: 0.5,
+      breaks: [
+        { minKg: 0, ratePerKgMinor: 1000 },
+        { minKg: 21, ratePerKgMinor: 900 },
+        { minKg: 46, ratePerKgMinor: 800 },
+        { minKg: 100, ratePerKgMinor: 750 },
+      ],
+    },
+    surcharges: { fuelBps: 0, peakBps: 0, specialCargoBps: 3000, originFeeMinor: 0, destinationFeeMinor: 0 },
+    volumetricDivisor: 6000,
+    minChargeMinor: 1000,
+    currency: "USD",
+    transitDaysMin: 7,
+    transitDaysMax: 14,
+    forwarder: "Placeholder forwarder",
+    validFrom: "2026-01-01",
+    isPlaceholder: true,
+  },
+  {
+    name: "China → Ghana sea LCL (PLACEHOLDER)",
+    originCountry: "CN",
+    originRegion: "China",
+    destCountry: "GH",
+    method: "sea_lcl" as const,
+    cargoType: "general" as const,
+    pricing: { type: "per_cbm", ratePerCbmMinor: 25000, minCbm: 0.1 },
+    surcharges: { fuelBps: 0, peakBps: 0, specialCargoBps: 0, originFeeMinor: 0, destinationFeeMinor: 0 },
+    volumetricDivisor: null,
+    minChargeMinor: 2500,
+    currency: "USD",
+    transitDaysMin: 45,
+    transitDaysMax: 60,
+    forwarder: "Placeholder forwarder",
+    validFrom: "2026-01-01",
+    isPlaceholder: true,
+  },
+];
+
+/** Ghana duty placeholders. [VERIFY] every figure with a licensed customs broker / GRA before launch. */
+const DUTY_PLACEHOLDERS = [
+  { itemCategory: "default", rateBps: 2000 },
+  { itemCategory: "clothing", rateBps: 2000 },
+  { itemCategory: "shoes", rateBps: 2000 },
+  { itemCategory: "electronics", rateBps: 1000 },
+  { itemCategory: "electronics_battery", rateBps: 1000 },
+  { itemCategory: "beauty", rateBps: 2000 },
+  { itemCategory: "home", rateBps: 2000 },
+].map(({ itemCategory, rateBps }) => ({
+  country: "GH",
+  itemCategory,
+  components: [{ name: "Duties and taxes (combined) [VERIFY]", rateBps }],
+  notes: "PLACEHOLDER. Not a real tariff. Verify with a licensed customs broker before launch.",
+  verified: false,
+}));
+
+const PROHIBITED = [
+  { name: "Weapons and parts", rule: "prohibited" as const, keywords: ["gun", "pistol", "rifle", "ammunition", "taser", "stun gun", "crossbow", "枪", "弹药"], message: "We can't buy or ship weapons, weapon parts or ammunition." },
+  { name: "Drugs and medicines", rule: "restricted" as const, keywords: ["medicine", "tablets", "capsules", "antibiotic", "syrup", "drug", "药"], message: "Medicines need a Ghana FDA permit, so we can't handle them through the app." },
+  { name: "Explosives and flammables", rule: "prohibited" as const, keywords: ["firework", "fireworks", "explosive", "lighter fluid", "gas canister", "烟花"], message: "Explosive and flammable goods can't be shipped." },
+  { name: "Counterfeit / replica branded goods", rule: "prohibited" as const, keywords: ["replica", "1:1", "aaa quality", "copy brand", "高仿", "复刻"], message: "We don't buy counterfeit or replica branded goods." },
+  { name: "Adult content", rule: "prohibited" as const, keywords: ["adult toy", "sex toy", "成人用品"], message: "We don't handle adult content." },
+  { name: "Live animals and plants", rule: "prohibited" as const, keywords: ["live animal", "seeds", "live plant", "活体"], message: "Live animals, plants and seeds need permits and can't be shipped." },
+  { name: "Currency", rule: "prohibited" as const, keywords: ["banknote", "currency", "coins collection"], message: "We can't ship currency." },
+  { name: "Batteries", rule: "surcharge" as const, keywords: ["battery", "power bank", "lithium", "电池", "充电宝"], message: "Items with batteries go by sea, or by air with a special-goods charge." },
+  { name: "Liquids and cosmetics", rule: "sea_only" as const, keywords: ["perfume", "liquid", "nail polish", "aerosol", "香水"], message: "Liquids go by sea, or by air with a special-goods charge." },
 ];
 
 const PICKUP_LOCATIONS = [
@@ -52,6 +131,18 @@ async function main() {
     if (existing.length === 0) await db.insert(schema.pickupLocations).values(loc);
   }
 
+  for (const card of PURCHASE_RATE_CARDS) {
+    const existing = await db.execute(sql`select 1 from rate_cards where name = ${card.name}`);
+    if (existing.length === 0) await db.insert(schema.rateCards).values(card);
+  }
+  for (const d of DUTY_PLACEHOLDERS) {
+    await db.insert(schema.dutyConfig).values(d).onConflictDoNothing();
+  }
+  for (const item of PROHIBITED) {
+    const existing = await db.execute(sql`select 1 from prohibited_items where name = ${item.name}`);
+    if (existing.length === 0) await db.insert(schema.prohibitedItems).values(item);
+  }
+
   // Admin user: create the auth user (phone, confirmed) if missing, then promote the profile.
   const authPhone = ADMIN_PHONE.replace(/^\+/, "");
   await db.execute(sql`
@@ -62,7 +153,7 @@ async function main() {
   await db.execute(sql`update public.users set role = 'admin', name = coalesce(name, 'FaBra Admin'), consent_at = coalesce(consent_at, now()) where phone = ${ADMIN_PHONE}`);
 
   console.log(`Seeded pricing config (${PRICING_DEFAULTS.length} keys, placeholders), pickup locations, admin ${ADMIN_PHONE}.`);
-  console.log("Mock products, rate cards, presets and KB drafts are seeded in later milestones.");
+  console.log("Seeded China->Ghana placeholder rate cards, duty placeholders [VERIFY] and prohibited items.");
   await client.end();
 }
 

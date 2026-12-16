@@ -31,6 +31,14 @@ const serverSchema = z.object({
   WHATSAPP_APP_SECRET: z.string().default(""),
   WHATSAPP_VERIFY_TOKEN: z.string().default(""),
 
+  CATALOG_PROVIDER: z.enum(["mock", "http"]).default("mock"),
+  CATALOG_BASE_URL: z.string().default(""),
+  CATALOG_API_KEY: z.string().default(""),
+
+  FX_PROVIDER: z.enum(["mock", "http"]).default("mock"),
+  FX_API_URL: z.string().default(""),
+  FX_API_KEY: z.string().default(""),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -53,6 +61,10 @@ export function env(): ServerEnv {
 
 /** Fail fast when an integration is switched to live without its secrets. */
 function assertLiveConfig(e: ServerEnv) {
+  if (e.CATALOG_PROVIDER === "http" && (!e.CATALOG_BASE_URL || !e.CATALOG_API_KEY)) {
+    throw new Error("CATALOG_BASE_URL and CATALOG_API_KEY are required when CATALOG_PROVIDER=http");
+  }
+  if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
   if (e.WHATSAPP_MODE === "live") {
     for (const k of ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const) {
       if (!e[k]) throw new Error(`${k} is required when WHATSAPP_MODE=live`);

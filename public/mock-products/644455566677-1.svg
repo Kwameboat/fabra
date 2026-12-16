@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#E65100"/>
+  <circle cx="80" cy="320" r="120" fill="#fff" opacity="0.08"/>
+  <text x="200" y="170" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#fff">African wax print</text>
+  <text x="200" y="204" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#fff">fabric, 6 yards</text>
+  <text x="200" y="370" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#fff" opacity="0.7">Mock image 1</text>
+</svg>
