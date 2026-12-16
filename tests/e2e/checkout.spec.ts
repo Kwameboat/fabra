@@ -46,7 +46,8 @@ test("cart quote with door delivery; a failed payment can be retried", async ({ 
   await page.getByRole("spinbutton").fill("12");
   await page.getByRole("button", { name: "Add to cart" }).click();
   await expect(page).toHaveURL(/\/cart$/);
-  await expect(page.getByText("Navy · M")).toBeVisible();
+  // Option order can differ (jsonb sorts keys), so check the values only.
+  await expect(page.getByText(/1688 · (Navy · M|M · Navy)/)).toBeVisible();
   await page.getByRole("button", { name: "Get my price in GHS" }).click();
   await expect(page).toHaveURL(/\/quotes\//);
   await page.getByRole("link", { name: "Pay with MoMo or card" }).click();
