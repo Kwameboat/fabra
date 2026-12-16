@@ -29,7 +29,16 @@ export async function loadPurchaseRateCard(method: PurchaseMethod): Promise<Rate
     )
     .limit(1);
   const r = rows[0];
-  if (!r) return null;
+  return r ? toRateCard(r) : null;
+}
+
+/** A rate card by id, active or not (e.g. the one a quote was priced with). */
+export async function loadRateCardById(id: string): Promise<RateCard | null> {
+  const [r] = await db.select().from(schema.rateCards).where(eq(schema.rateCards.id, id));
+  return r ? toRateCard(r) : null;
+}
+
+function toRateCard(r: typeof schema.rateCards.$inferSelect): RateCard {
   return {
     id: r.id,
     version: r.version,

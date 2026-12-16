@@ -53,3 +53,6 @@ supabase/.branches/
 # serwist
 public/sw*
 public/swe-worker*
+
+# mock file storage (STORAGE_MODE=mock)
+/.data

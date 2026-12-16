@@ -33,7 +33,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const user = await requireUser(`/orders/${id}`);
   const data = await getOrderForUser(user.id, id);
   if (!data) notFound();
-  const { order, items, events, payments, pickup, address } = data;
+  const { order, items, events, payments, pickup, address, qcPhotos } = data;
   const justPaid = (await searchParams).paid === "1" && order.status === "PAID";
 
   return (
@@ -82,6 +82,21 @@ export default async function OrderPage({ params, searchParams }: Props) {
           </div>
         ))}
       </Card>
+
+      {qcPhotos.length ? (
+        <Card className="space-y-3">
+          <CardTitle>Quality check photos</CardTitle>
+          <p className="text-sm text-muted-foreground">Taken at our China warehouse before shipping.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {qcPhotos.map((p) => (
+              <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt="Quality check photo of your item" className="aspect-square w-full rounded object-cover" loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       <Card className="space-y-3">
         <CardTitle>Progress</CardTitle>

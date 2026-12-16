@@ -9,8 +9,8 @@ import { checkoutTotals } from "@/lib/pricing/delivery";
 import { isQuoteExpired } from "@/lib/quotes/time";
 import { assertTransition, previousStatusAfter, type OrderStatus } from "./state-machine";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Order = typeof schema.orders.$inferSelect;
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Order = typeof schema.orders.$inferSelect;
 type ActorType = (typeof schema.actorType.enumValues)[number];
 export interface Actor {
   type: ActorType;
@@ -28,7 +28,7 @@ export class CheckoutError extends Error {
 }
 
 /** Moves a locked order to `to`, enforcing the state machine and writing the audit event. */
-async function applyTransition(tx: Tx, order: Order, to: OrderStatus, actor: Actor, note?: string, extra: Partial<Order> = {}) {
+export async function applyTransition(tx: Tx, order: Order, to: OrderStatus, actor: Actor, note?: string, extra: Partial<Order> = {}) {
   assertTransition(order.status, to, { balanceDueMinor: extra.balanceDueMinor ?? order.balanceDueMinor, previousStatus: order.previousStatus });
   const [updated] = await tx
     .update(schema.orders)

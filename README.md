@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M3** (M2 + Paystack payments with a mock checkout, orders and their state machine, cart, checkout with pickup or delivery, order tracking, profile and data rights). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M4** (M3 + staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -48,6 +48,8 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 | Product catalogue | `CATALOG_PROVIDER=mock` | `CATALOG_PROVIDER=http` + `CATALOG_BASE_URL`, `CATALOG_API_KEY`; implement the field mapping in `lib/catalog/http-provider.ts` |
 | Exchange rates | `FX_PROVIDER=mock` (placeholder rates) | `FX_PROVIDER=http` + `FX_API_URL` (+ `FX_API_KEY`) |
 | Payments | `PAYSTACK_MODE=mock` → `/dev/checkout` (success/fail buttons) | `PAYSTACK_MODE=live` + `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`; webhook URL `https://<app>/api/webhooks/paystack` in the Paystack dashboard |
+| File storage | `STORAGE_MODE=mock` → files in `.data/storage` | `STORAGE_MODE=supabase` + `SUPABASE_SERVICE_ROLE_KEY` (private buckets from the migrations) |
+| Purchasing partner | `PARTNER_DEFAULT=manual` (admin queue) | `PARTNER_DEFAULT=api` + `PARTNER_API_URL`, `PARTNER_API_KEY`; finish the mapping in `lib/partners/index.ts` (M9) |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
 More integrations (Inngest, OpenRouter) are added in later milestones; each gets a row here.
@@ -57,7 +59,7 @@ More integrations (Inngest, OpenRouter) are added in later milestones; each gets
 - [x] **M1** Scaffold, tooling, CI, DB schema + migrations + RLS, phone OTP (mock sender), PWA shell
 - [x] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
 - [x] **M3** Paystack, orders, state machine, cart/checkout
-- [ ] **M4** Admin panel
+- [x] **M4** Admin panel
 - [ ] **M5** WhatsApp notifications via Inngest; receipts
 - [ ] **M6** OpenRouter wrapper, agent chat, FaBra Assistant
 - [ ] **M7** Refunds, balance payments, credits, reports

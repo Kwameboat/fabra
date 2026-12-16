@@ -43,6 +43,15 @@ const serverSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().default(""),
   PAYSTACK_PUBLIC_KEY: z.string().default(""),
 
+  /** mock: files on local disk under STORAGE_MOCK_DIR (dev/tests). supabase: private Supabase Storage buckets. */
+  STORAGE_MODE: z.enum(["mock", "supabase"]).default("mock"),
+  STORAGE_MOCK_DIR: z.string().default(".data/storage"),
+
+  /** Purchasing partner for new paid orders (manual = staff buy by hand from the admin queue). */
+  PARTNER_DEFAULT: z.enum(["manual", "api"]).default("manual"),
+  PARTNER_API_URL: z.string().default(""),
+  PARTNER_API_KEY: z.string().default(""),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -68,6 +77,8 @@ function assertLiveConfig(e: ServerEnv) {
   if (e.CATALOG_PROVIDER === "http" && (!e.CATALOG_BASE_URL || !e.CATALOG_API_KEY)) {
     throw new Error("CATALOG_BASE_URL and CATALOG_API_KEY are required when CATALOG_PROVIDER=http");
   }
+  if (e.STORAGE_MODE === "supabase" && !e.SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_MODE=supabase");
+  if (e.PARTNER_DEFAULT === "api" && !e.PARTNER_API_URL) throw new Error("PARTNER_API_URL is required when PARTNER_DEFAULT=api");
   if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
   if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
   if (e.WHATSAPP_MODE === "live") {

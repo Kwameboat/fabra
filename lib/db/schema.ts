@@ -561,6 +561,9 @@ export const shipmentItems = pgTable(
       .references(() => orders.id),
     weightKg: numeric("weight_kg", { precision: 10, scale: 3 }),
     volumeCbm: numeric("volume_cbm", { precision: 10, scale: 4 }),
+    /** Freight balance already raised on the order for this measurement (re-measuring adjusts by the difference). */
+    balanceRaisedMinor: money("balance_raised_minor").notNull().default(0),
+    measuredAt: timestamp("measured_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("shipment_items_shipment_idx").on(t.shipmentId)],

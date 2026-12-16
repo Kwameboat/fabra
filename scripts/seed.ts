@@ -155,6 +155,30 @@ async function main() {
     select gen_random_uuid(), ${authPhone}, now(), 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'
     where not exists (select 1 from auth.users where phone = ${authPhone})
   `);
+  // GoTrue can't read NULL in its token/text columns (real Supabase only; the test stub lacks
+  // them): fill whichever exist with '' and set phone provider metadata. DO blocks can't take bind
+  // parameters, so the phone (a digits-only constant) is checked and inlined.
+  if (!/^\d{8,15}$/.test(authPhone)) throw new Error("ADMIN_PHONE must be E.164");
+  await db.execute(
+    sql.raw(`
+    do $$
+    declare col text;
+    begin
+      foreach col in array array['confirmation_token','recovery_token','email_change_token_new','email_change_token_current','email_change','phone_change','phone_change_token','reauthentication_token'] loop
+        if exists (select 1 from information_schema.columns where table_schema = 'auth' and table_name = 'users' and column_name = col) then
+          execute format('update auth.users set %I = coalesce(%I, '''') where phone = %L', col, col, '${authPhone}');
+        end if;
+      end loop;
+      if exists (select 1 from information_schema.columns where table_schema = 'auth' and table_name = 'users' and column_name = 'raw_app_meta_data') then
+        update auth.users
+          set raw_app_meta_data = coalesce(raw_app_meta_data, '{"provider":"phone","providers":["phone"]}'::jsonb),
+              raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb),
+              created_at = coalesce(created_at, now()),
+              updated_at = coalesce(updated_at, now())
+          where phone = '${authPhone}';
+      end if;
+    end $$`),
+  );
   await db.execute(sql`update public.users set role = 'admin', name = coalesce(name, 'FaBra Admin'), consent_at = coalesce(consent_at, now()) where phone = ${ADMIN_PHONE}`);
 
   console.log(`Seeded pricing config (${PRICING_DEFAULTS.length} keys, placeholders), pickup locations, admin ${ADMIN_PHONE}.`);

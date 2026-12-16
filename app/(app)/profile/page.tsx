@@ -18,9 +18,16 @@ export default async function ProfilePage() {
       <Card className="space-y-1">
         <p className="text-sm text-muted-foreground">Signed in as</p>
         <p className="text-lg font-semibold">{formatPhone(user.phone)}</p>
-        <Link href="/orders" className="text-sm underline">
-          My orders
-        </Link>
+        <div className="flex gap-4 text-sm">
+          <Link href="/orders" className="underline">
+            My orders
+          </Link>
+          {user.role !== "customer" ? (
+            <Link href="/admin" className="font-medium underline">
+              Admin
+            </Link>
+          ) : null}
+        </div>
       </Card>
 
       <Card className="space-y-3">

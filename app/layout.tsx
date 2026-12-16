@@ -1,8 +1,6 @@
 import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
-import { AppHeader } from "@/components/layout/app-header";
-import { BottomNav } from "@/components/layout/bottom-nav";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -40,11 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-2">
             Skip to content
           </a>
-          <AppHeader />
-          <main id="main" className="mx-auto max-w-3xl px-4 pb-28 pt-4">
-            {children}
-          </main>
-          <BottomNav />
+          {children}
         </SerwistProvider>
       </body>
     </html>
