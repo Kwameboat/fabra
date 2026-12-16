@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { loadPricingConfig } from "@/lib/config/pricing";
+import { trackServer } from "@/lib/analytics/server";
 import { addCredit, lockCredits } from "@/lib/credits/service";
 import { markLeadPaid } from "@/lib/shipping/leads";
 import { db, schema } from "@/lib/db";
@@ -147,6 +148,7 @@ export async function startCheckout(userId: string, quoteId: string, delivery: D
  * longer available) becomes balance due; the quote is converted and bought items leave the cart.
  */
 async function markPaid(tx: Tx, order: Order, payment: typeof schema.payments.$inferSelect, actor: Actor, paidAt: Date, creditUsed: number) {
+  afterCommit(tx, async () => trackServer("order_paid", order.userId, { totalMinor: order.totalMinor, creditUsedMinor: creditUsed, channel: payment.channel }));
   const shortfall = Math.max(0, order.totalMinor - payment.amountMinor - creditUsed);
   await applyTransition(tx, order, "PAID", actor, `Payment ${payment.reference} confirmed${creditUsed ? ` (${(creditUsed / 100).toFixed(2)} GHS store credit used)` : ""}`, { paidAt, balanceDueMinor: order.balanceDueMinor + shortfall });
   await tx.update(schema.quotes).set({ status: "converted" }).where(eq(schema.quotes.id, order.quoteId));

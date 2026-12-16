@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { trackServer } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/db";
 import { afterCommit, runTx, type Tx } from "@/lib/db/tx";
 import { env } from "@/lib/env";
@@ -74,6 +75,7 @@ export async function createLead(raw: unknown, userId: string | null, photos: Bu
     notes: input.notes || null,
     photos: stored,
   });
+  trackServer("shipping_lead_created", userId, { fromEstimate: !!estimate, photos: stored.length });
   return { leadId };
 }
 
@@ -153,6 +155,7 @@ export async function sendLeadQuote(id: string, input: { quoteMinor: number; pay
 
 /** Called when a lead payment succeeds (inside confirmPayment's transaction). */
 export async function markLeadPaid(tx: Tx, leadId: string) {
+  afterCommit(tx, async () => trackServer("shipping_lead_booked", null, { leadId }));
   await tx
     .update(schema.shippingLeads)
     .set({ status: "BOOKED", updatedAt: new Date() })

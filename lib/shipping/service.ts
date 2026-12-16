@@ -6,6 +6,7 @@ import { loadPricingConfig, loadProhibitedItems } from "@/lib/config/pricing";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { getCurrentRates } from "@/lib/fx/service";
+import { trackServer } from "@/lib/analytics/server";
 import { logger } from "@/lib/logger";
 import { deliveryFeeFor } from "@/lib/pricing/delivery";
 import { checkProhibited } from "@/lib/pricing/prohibited";
@@ -215,6 +216,7 @@ export async function createEstimate(raw: unknown, userId: string | null): Promi
     originCountry: input.origin.country,
     destCountry: input.destination.country,
   });
+  trackServer("shipping_estimate_created", userId, { origin: input.origin.country, destination: input.destination.country, hadRates: !result.noRates, methods: result.methods.length });
   return { shareId, inputs: { ...input, cargoType }, result, createdAt: new Date(), presetNames };
 }
 

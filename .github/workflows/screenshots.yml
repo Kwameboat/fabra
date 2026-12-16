@@ -1,0 +1,40 @@
+name: Screenshots
+
+# Visual tour of the app on local Supabase with mocks; download the "screenshots" artifact.
+on:
+  workflow_dispatch:
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    env:
+      E2E_SUPABASE: "1"
+      E2E_PORT: "3000"
+      WHATSAPP_MODE: mock
+      SCREENSHOTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase
+        run: |
+          SECRET="v1,whsec_$(openssl rand -base64 32)"
+          echo "::add-mask::$SECRET"
+          echo "SEND_SMS_HOOK_SECRET=$SECRET" >> "$GITHUB_ENV"
+          export SEND_SMS_HOOK_SECRET="$SECRET"
+          pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime
+          pnpm exec supabase status -o env \
+            | sed -n -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' -e 's/^DB_URL=/DATABASE_URL=/p' \
+            | tr -d '"' >> "$GITHUB_ENV"
+      - run: pnpm db:seed
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: mkdir -p screenshots && pnpm test:e2e tests/e2e/screenshots.spec.ts --retries 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/

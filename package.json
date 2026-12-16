@@ -25,6 +25,7 @@
     "eval:assistant": "tsx --conditions=react-server scripts/eval-assistant.ts"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.27.0",
     "@serwist/turbopack": "^9.6.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
@@ -38,6 +39,7 @@
     "pdf-lib": "^1.17.1",
     "pino": "^10.4.0",
     "postgres": "^4.3.0",
+    "posthog-js": "^1.464.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",

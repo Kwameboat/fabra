@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { devToolsEnabled, env, resetEnvCache } from "@/lib/env";
 
@@ -26,5 +27,19 @@ describe("env", () => {
 
   it("dev tools are on outside production", () => {
     expect(devToolsEnabled()).toBe(true);
+  });
+
+  it(".env.example documents every variable and is valid as-is", () => {
+    const example = readFileSync(".env.example", "utf8");
+    const vars = Object.fromEntries(
+      example
+        .split("\n")
+        .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+        .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+    );
+    const declared = [...readFileSync("lib/env.ts", "utf8").matchAll(/^ {2}([A-Z][A-Z0-9_]+):/gm)].map((m) => m[1]!);
+    expect(declared.filter((k) => !(k in vars) && k !== "NODE_ENV")).toEqual([]);
+    process.env = { ...original, ...vars, NODE_ENV: "test" };
+    expect(() => env()).not.toThrow();
   });
 });

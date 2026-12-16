@@ -9,6 +9,9 @@ const bool = z
   .optional()
   .transform((v) => v === "true" || v === "1");
 
+/** Optional URL where an empty value (as in .env.example) means "not set". */
+const optionalUrl = z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional());
+
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:3000"),
@@ -77,6 +80,14 @@ const serverSchema = z.object({
   /** Live courier/freight rating APIs for the estimator (skeleton only; off). */
   LIVE_CARRIER_RATES: bool,
   LIVE_CARRIER_TIMEOUT_MS: z.coerce.number().int().positive().default(2500),
+
+  /** Observability (M8). All optional: without them nothing is sent. */
+  SENTRY_DSN: optionalUrl,
+  NEXT_PUBLIC_SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: z.string().optional(),
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.05),
+  NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
+  NEXT_PUBLIC_POSTHOG_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().default("https://eu.i.posthog.com")),
 
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),

@@ -57,6 +57,8 @@ describe.skipIf(!url)("FaBra Assistant", async () => {
 
   beforeAll(async () => {
     await cleanup();
+    // Chat rate limits persist in Postgres; reruns within a minute would hit them.
+    await sql`delete from public.rate_limits where key like ${`chat:u:${U}%`} or key like ${`chat:u:${OTHER}%`} or key like 'chat:a:%'`;
     await sql`insert into auth.users (id, phone) values (${U}, '233241440001'), (${OTHER}, '233241440002'), (${STAFF}, '233241440003')`;
     await sql`update public.users set role = 'staff' where id = ${STAFF}`;
   });

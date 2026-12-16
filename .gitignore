@@ -56,3 +56,4 @@ public/swe-worker*
 
 # mock file storage (STORAGE_MODE=mock)
 /.data
+screenshots/
