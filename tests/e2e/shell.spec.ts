@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 
 test("home shows the brand, paste-link box and navigation", async ({ page }) => {
@@ -18,9 +19,26 @@ test("web app manifest is installable", async ({ request }) => {
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain("maskable");
 });
 
-test("service worker is served", async ({ request }) => {
+test("service worker is served and registers after load", async ({ page, request }) => {
   const res = await request.get("/serwist/sw.js");
   expect(res.ok()).toBe(true);
+  await page.goto("/");
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  expect(new URL(scope).pathname).toBe("/");
+});
+
+// §10 performance budget: home page first-load JS under 150 KB gzipped.
+test("home page first-load JavaScript stays under 150 KB gzipped", async ({ page }) => {
+  const sizes: number[] = [];
+  page.on("response", async (r) => {
+    if (r.request().resourceType() !== "script") return;
+    sizes.push(gzipSync(await r.body(), { level: 9 }).length);
+  });
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForLoadState("networkidle");
+  const total = sizes.reduce((a, b) => a + b, 0);
+  console.log(`home first-load JS: ${(total / 1024).toFixed(1)} KB gz in ${sizes.length} files`);
+  expect(total).toBeLessThan(150 * 1024);
 });
 
 test("offline fallback page renders", async ({ page }) => {

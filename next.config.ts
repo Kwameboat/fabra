@@ -1,6 +1,31 @@
 import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+
+/**
+ * Content Security Policy. Next's inline bootstrap scripts need 'unsafe-inline' (nonces would make
+ * every page dynamic); everything else is locked to our origin plus the services we call from the
+ * browser. Product photos come from marketplace CDNs, so images allow any https source.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.posthog.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, "ws")} https://*.posthog.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`.trim(),
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  // Server actions redirect to Paystack's hosted checkout.
+  "form-action 'self' https://checkout.paystack.com",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Cache Components is off for now: nearly every screen is per-user (auth cookies). See docs/decisions.md.
   poweredByHeader: false,
@@ -29,6 +54,9 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: csp },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
     ];

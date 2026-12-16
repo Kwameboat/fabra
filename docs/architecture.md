@@ -58,6 +58,7 @@ flowchart LR
 | `lib/auth` | OTP senders, login validation, session helpers |
 | `lib/whatsapp` | Cloud API client, template registry, delivery-status webhook |
 | `lib/notifications`, `lib/jobs` | WhatsApp notification queue/delivery; job publishing (inline or Inngest), quote/FX sweeps |
+| `lib/analytics` | PostHog (client, lazy) and server events; Sentry set-up lives in `instrumentation*.ts` |
 | `lib/receipts` | Signed receipt links and PDF receipts |
 | `lib/ai` | FaBra Assistant: LLM client (OpenRouter + mock), prompts, tools, agent loop, limits, usage |
 | `lib/kb` | Knowledge base: chunking, embeddings, hybrid search, gaps |
@@ -66,3 +67,10 @@ flowchart LR
 | `inngest/` | Inngest functions (notifications with retries, crons), served at `/api/inngest` |
 | `supabase/` | Local Supabase config and migrations |
 | `tests/` | `unit`, `integration`, `e2e`, MSW handlers |
+
+## Runtime safeguards
+
+- Security headers and CSP in `next.config.ts`; see `docs/security-review.md`.
+- Client database roles can read their own rows (RLS) but write only profile name/email/opt-in, addresses and cart; everything else goes through server code.
+- Rate limits (`lib/rate-limit.ts`, Postgres table `rate_limits`) on OTP, quotes, checkout, estimates, leads, uploads, chat and data export.
+- Sentry and PostHog load only when their keys are set, after the page is idle, so they never count against the first-load budget.

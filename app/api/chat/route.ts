@@ -3,6 +3,7 @@ import { chat, conversationMessages, ConversationNotFoundError } from "@/lib/ai/
 import { ChatLimitError } from "@/lib/ai/limits";
 import { chatVisitor } from "@/lib/ai/visitor";
 import { logger } from "@/lib/logger";
+import { isSameOrigin } from "@/lib/http";
 
 const bodySchema = z.object({
   conversationId: z.string().uuid().nullish(),
@@ -13,6 +14,7 @@ const bodySchema = z.object({
 
 /** Send a message to the assistant. Returns the answer with its sources. */
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success || (!parsed.data.text.trim() && !parsed.data.imagePath)) return Response.json({ error: "Type a message." }, { status: 400 });
   const visitor = await chatVisitor({ create: true });

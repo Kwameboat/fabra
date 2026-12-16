@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M7.5** (shipping estimator: `/ship` calculator for any origin to Ghana with item presets, price ranges per method, shareable estimates, firm-quote leads with WhatsApp quotes and Paystack payment links, rate cards with CSV import/export, duty config, assistant tools. Plus M7: refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M8** (hardening: coverage thresholds on the money logic, lazy-loaded Sentry and PostHog, home page under the 150 KB JS budget, Lighthouse 93 to 97 performance and 100 accessibility on mobile, CSP and security headers, tighter database grants, security review and go-live checklist. Plus M7.5: shipping estimator: `/ship` calculator for any origin to Ghana with item presets, price ranges per method, shareable estimates, firm-quote leads with WhatsApp quotes and Paystack payment links, rate cards with CSV import/export, duty config, assistant tools. Plus M7: refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -53,6 +53,8 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 | Payments | `PAYSTACK_MODE=mock` → `/dev/checkout` (success/fail buttons) | `PAYSTACK_MODE=live` + `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`; webhook URL `https://<app>/api/webhooks/paystack` in the Paystack dashboard |
 | File storage | `STORAGE_MODE=mock` → files in `.data/storage` | `STORAGE_MODE=supabase` + `SUPABASE_SERVICE_ROLE_KEY` (private buckets from the migrations) |
 | Purchasing partner | `PARTNER_DEFAULT=manual` (admin queue) | `PARTNER_DEFAULT=api` + `PARTNER_API_URL`, `PARTNER_API_KEY`; finish the mapping in `lib/partners/index.ts` (M9) |
+| Error tracking | off (no DSN) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENVIRONMENT`; loads after the page is idle |
+| Product analytics | off (no key) | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (EU cloud); no autocapture or recordings |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
 
@@ -67,7 +69,7 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 - [x] **M6** OpenRouter wrapper, agent chat, FaBra Assistant
 - [x] **M7** Refunds, balance payments, credits, reports
 - [x] **M7.5** Global shipping estimator
-- [ ] **M8** Hardening, docs, go-live checklist
+- [x] **M8** Hardening, docs, go-live checklist
 - [ ] **M9** WhatsApp inbound agent, real catalogue adapter, partner API
 
 ## Docs
@@ -75,3 +77,5 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 - `docs/architecture.md`: system diagram and folder map
 - `docs/decisions.md`: assumptions and spec conflicts resolved
 - `docs/whatsapp-templates.md`: templates to submit to Meta
+- `docs/security-review.md`: M8 security review and accepted risks
+- `docs/go-live-checklist.md`: everything to do before launch

@@ -46,7 +46,22 @@ describe.skipIf(!url)("RLS policies", () => {
   });
 
   it("customers cannot promote themselves", async () => {
-    await expect(asUser(A, (tx) => tx`update public.users set role = 'admin' where id = ${A}`)).rejects.toThrow(/row-level security/);
+    await expect(asUser(A, (tx) => tx`update public.users set role = 'admin' where id = ${A}`)).rejects.toThrow(/row-level security|permission denied/);
+  });
+
+  it("customers can edit only safe profile columns", async () => {
+    await asUser(A, (tx) => tx`update public.users set name = 'Ama' where id = ${A}`);
+    await expect(asUser(A, (tx) => tx`update public.users set phone = '+233209999999' where id = ${A}`)).rejects.toThrow(/permission denied/);
+    await expect(asUser(A, (tx) => tx`update public.users set deleted_at = now() where id = ${A}`)).rejects.toThrow(/permission denied/);
+    const [row] = await sql`select name, phone from public.users where id = ${A}`;
+    expect(row).toEqual({ name: "Ama", phone: "+233241234567" });
+  });
+
+  it("customers cannot write orders, payments or credits directly", async () => {
+    await expect(asUser(A, (tx) => tx`update public.orders set status = 'DELIVERED'`)).rejects.toThrow(/permission denied/);
+    await expect(asUser(A, (tx) => tx`delete from public.payments`)).rejects.toThrow(/permission denied/);
+    await expect(asUser(A, (tx) => tx`insert into public.credits (user_id, amount_minor) values (${A}, 100000)`)).rejects.toThrow(/permission denied/);
+    await expect(asUser(null, (tx) => tx`delete from public.addresses`)).rejects.toThrow(/permission denied/);
   });
 
   it("anonymous visitors see no private data", async () => {

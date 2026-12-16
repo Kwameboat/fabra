@@ -3,9 +3,11 @@ import { chatVisitor } from "@/lib/ai/visitor";
 import { ImageError, MAX_UPLOAD_BYTES, sanitizeImage } from "@/lib/images/sanitize";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStorage } from "@/lib/storage";
+import { isSameOrigin } from "@/lib/http";
 
 /** Photo for search: re-encoded (metadata stripped) and stored privately; returns its path. */
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return Response.json({ error: "Forbidden" }, { status: 403 });
   const visitor = await chatVisitor({ create: true });
   const owner = visitor.userId ?? visitor.anonId!;
   if (!(await rateLimit(`chat-upload:${owner}`, 20, 3600)).ok) return Response.json({ error: "Too many photos. Try again later." }, { status: 429 });
