@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FaBra
 
-## Getting Started
+**Anything, anywhere. We bring it.** ("Fa bra" is Twi for "bring it".)
 
-First, run the development server:
+FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
+
+> Status: **Milestone M1** (scaffold, database schema with RLS, phone OTP login, PWA shell). See the plan in `docs/decisions.md` and the milestone list below.
+
+## Run it locally (mocks, no real keys)
+
+Requires Node 22+, pnpm 10+ and Docker (for local Supabase).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local
+echo "SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)" >> .env.local
+export $(grep SEND_SMS_HOOK_SECRET .env.local)   # supabase/config.jsonc reads it too
+pnpm db:start            # starts Supabase in Docker and applies migrations; prints API URL + anon key
+#   -> copy "anon key" into NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local
+pnpm db:seed             # placeholder pricing config, pickup points, admin user (+233200000001)
+pnpm dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sign in with any Ghanaian number: the code appears in the **dev WhatsApp inbox** at http://localhost:3000/dev/inbox.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js |
+| `pnpm typecheck`, `pnpm lint` | TypeScript (strict) and ESLint |
+| `pnpm test`, `pnpm test:coverage` | Vitest unit + integration tests |
+| `pnpm test:e2e` | Playwright (builds and starts the app) |
+| `pnpm db:generate` | Generate a migration from `lib/db/schema.ts` |
+| `pnpm db:migrate` / `pnpm db:reset` | Apply migrations (Drizzle) / reset local Supabase |
+| `pnpm db:seed` | Seed placeholder data |
+| `pnpm brand:assets` | Regenerate logo lockups, PWA icons and favicon from the master SVG |
 
-## Learn More
+DB integration tests (RLS) run when `TEST_DATABASE_URL` points at a Postgres with pgvector prepared by `scripts/db-test-setup.sh`.
 
-To learn more about Next.js, take a look at the following resources:
+## Switching integrations to live
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Integration | Mock (default) | Live |
+| --- | --- | --- |
+| WhatsApp + OTP | `WHATSAPP_MODE=mock` → `/dev/inbox` | `WHATSAPP_MODE=live` + `WHATSAPP_*` vars, approved `otp_code` template (`docs/whatsapp-templates.md`) |
+| Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+More integrations (catalogue, Paystack, Inngest, OpenRouter) are added in later milestones; each gets a row here.
 
-## Deploy on Vercel
+## Milestones
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [x] **M1** Scaffold, tooling, CI, DB schema + migrations + RLS, phone OTP (mock sender), PWA shell
+- [ ] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
+- [ ] **M3** Paystack, orders, state machine, cart/checkout
+- [ ] **M4** Admin panel
+- [ ] **M5** WhatsApp notifications via Inngest; receipts
+- [ ] **M6** OpenRouter wrapper, agent chat, FaBra Assistant
+- [ ] **M7** Refunds, balance payments, credits, reports
+- [ ] **M7.5** Global shipping estimator
+- [ ] **M8** Hardening, docs, go-live checklist
+- [ ] **M9** WhatsApp inbound agent, real catalogue adapter, partner API
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Docs
+
+- `docs/architecture.md`: system diagram and folder map
+- `docs/decisions.md`: assumptions and spec conflicts resolved
+- `docs/whatsapp-templates.md`: templates to submit to Meta

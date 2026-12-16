@@ -1,0 +1,71 @@
+import { z } from "zod";
+
+/**
+ * Server environment, validated with Zod. Every integration defaults to its mock so the
+ * app runs end to end locally with no real keys. See .env.example for documentation.
+ */
+const bool = z
+  .enum(["true", "false", "1", "0"])
+  .optional()
+  .transform((v) => v === "true" || v === "1");
+
+const serverSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_EMAIL_DOMAIN: z.string().default("fabra.example"),
+
+  DATABASE_URL: z.string().default("postgresql://postgres:postgres@127.0.0.1:54322/postgres"),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url().default("http://127.0.0.1:54321"),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().default(""),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default(""),
+  /** Standard Webhooks secret for the Supabase Send SMS hook, format "v1,whsec_<base64>". */
+  SEND_SMS_HOOK_SECRET: z.string().default(""),
+
+  OTP_CHANNEL: z.enum(["whatsapp", "sms"]).default("whatsapp"),
+  SMS_PROVIDER: z.enum(["stub"]).default("stub"),
+
+  WHATSAPP_MODE: z.enum(["mock", "live"]).default("mock"),
+  WHATSAPP_API_VERSION: z.string().default("v23.0"),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
+  WHATSAPP_ACCESS_TOKEN: z.string().default(""),
+  WHATSAPP_APP_SECRET: z.string().default(""),
+  WHATSAPP_VERIFY_TOKEN: z.string().default(""),
+
+  DEV_TOOLS: bool,
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+});
+
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+let cached: ServerEnv | undefined;
+
+export function env(): ServerEnv {
+  if (!cached) {
+    const parsed = serverSchema.safeParse(process.env);
+    if (!parsed.success) {
+      throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
+    }
+    cached = parsed.data;
+    assertLiveConfig(cached);
+  }
+  return cached;
+}
+
+/** Fail fast when an integration is switched to live without its secrets. */
+function assertLiveConfig(e: ServerEnv) {
+  if (e.WHATSAPP_MODE === "live") {
+    for (const k of ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const) {
+      if (!e[k]) throw new Error(`${k} is required when WHATSAPP_MODE=live`);
+    }
+  }
+}
+
+/** Dev-only pages (mock WhatsApp inbox, mock checkout) are on outside production or when DEV_TOOLS=true. */
+export function devToolsEnabled(e: ServerEnv = env()) {
+  return e.NODE_ENV !== "production" || e.DEV_TOOLS;
+}
+
+/** For tests only. */
+export function resetEnvCache() {
+  cached = undefined;
+}

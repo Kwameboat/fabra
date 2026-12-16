@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# serwist
+public/sw*
+public/swe-worker*
