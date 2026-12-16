@@ -1,16 +1,16 @@
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { toCsv } from "@/lib/csv";
 import { db, schema } from "@/lib/db";
-import { RATE_CSV_HEADERS, rateCardToRecord, type RateCardInput } from "@/lib/shipping/rate-csv";
+import { parseRateCsv, RATE_CSV_HEADERS, rateCardToRecord, type RateCardInput } from "@/lib/shipping/rate-csv";
 import { toLaneCard } from "@/lib/shipping/service";
 import { CARGO_TYPES } from "@/lib/shipping/types";
 import { AdminError } from "./orders";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function audit(tx: Tx, tableName: string, recordKey: string, oldValue: unknown, newValue: unknown, userId: string) {
+async function audit(tx: Tx, tableName: string, recordKey: string, oldValue: unknown, newValue: unknown, userId: string | null) {
   await tx.insert(schema.configAuditLog).values({ tableName, recordKey, oldValue: oldValue ?? null, newValue: newValue ?? null, changedBy: userId });
 }
 
@@ -35,7 +35,7 @@ function values(c: RateCardInput) {
   return { ...rest, isPlaceholder: false, updatedAt: new Date() };
 }
 
-async function saveInTx(tx: Tx, c: RateCardInput, userId: string): Promise<string> {
+async function saveInTx(tx: Tx, c: RateCardInput, userId: string | null): Promise<string> {
   if (!c.id) {
     const [row] = await tx.insert(schema.rateCards).values(values(c)).returning({ id: schema.rateCards.id });
     await audit(tx, "rate_cards", row!.id, null, c, userId);
@@ -57,7 +57,7 @@ export async function saveRateCard(c: RateCardInput, userId: string): Promise<st
 }
 
 /** Imports a whole rate sheet in one transaction: rows with an id update that lane, others add one. */
-export async function importRateCards(cards: RateCardInput[], userId: string): Promise<{ added: number; updated: number }> {
+export async function importRateCards(cards: RateCardInput[], userId: string | null): Promise<{ added: number; updated: number }> {
   if (!cards.length) throw new AdminError("No rate cards in the file.");
   if (cards.length > 500) throw new AdminError("Import at most 500 lanes at a time.");
   return db.transaction(async (tx) => {
@@ -181,4 +181,36 @@ export async function saveDuty(input: DutyInput, userId: string) {
     else await tx.insert(schema.dutyConfig).values(input);
     await audit(tx, "duty_config", `${input.country}:${input.itemCategory}`, old ?? null, input, userId);
   });
+}
+
+// --- Partner forwarder rate sheet ---------------------------------------------------------------
+
+const MAX_SHEET_BYTES = 1_000_000;
+
+/**
+ * Pulls a partner forwarder's rate sheet (CSV in our rate-card format, e.g. a published Google Sheet)
+ * and makes the forwarder's lanes match it: rows update the lane with the same name, new rows add
+ * lanes, and the forwarder's lanes missing from the sheet are switched off. All or nothing.
+ * `userId` is null when the daily job runs it.
+ */
+export async function syncForwarderSheet(opts: { url: string; forwarder: string; fetchImpl?: typeof fetch }, userId: string | null): Promise<{ added: number; updated: number; deactivated: number }> {
+  if (!/^https:\/\//.test(opts.url)) throw new AdminError("The forwarder sheet URL must start with https://");
+  const res = await (opts.fetchImpl ?? fetch)(opts.url, { signal: AbortSignal.timeout(20_000), redirect: "follow" });
+  if (!res.ok) throw new AdminError(`Couldn't download the forwarder sheet (${res.status}).`);
+  const text = await res.text();
+  if (text.length > MAX_SHEET_BYTES) throw new AdminError("The forwarder sheet is too big (max 1 MB).");
+  const { cards, errors } = parseRateCsv(text);
+  if (errors.length) throw new AdminError(`Forwarder sheet has errors: ${errors.slice(0, 3).join("; ")}`);
+  const existing = await db.select({ id: schema.rateCards.id, name: schema.rateCards.name }).from(schema.rateCards).where(eq(schema.rateCards.forwarder, opts.forwarder));
+  const byName = new Map(existing.map((r) => [r.name.trim().toLowerCase(), r.id]));
+  const seen = new Set<string>();
+  const prepared = cards.map((c) => {
+    const id = byName.get(c.name.trim().toLowerCase()) ?? null;
+    if (id) seen.add(id);
+    return { ...c, id, forwarder: opts.forwarder, active: c.active };
+  });
+  const result = await importRateCards(prepared, userId);
+  const stale = existing.filter((r) => !seen.has(r.id)).map((r) => r.id);
+  if (stale.length) await db.update(schema.rateCards).set({ active: false }).where(inArray(schema.rateCards.id, stale));
+  return { ...result, deactivated: stale.length };
 }

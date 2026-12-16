@@ -89,6 +89,6 @@ export interface QuoteBreakdown {
   paymentFeeMinor: number;
   totalMinor: number;
   weightEstimated: boolean;
-  chargeable: { unit: "kg" | "cbm" | "container"; value: number };
+  chargeable: { unit: "kg" | "cbm" | "container" | "shipment"; value: number };
   transitDays: { min: number; max: number };
 }

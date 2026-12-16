@@ -160,3 +160,11 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
 - **Elim webhooks** (`/api/webhooks/elim`): HMAC-SHA256 over `timestamp.body`, 5-minute clock skew, de-duplicated by event id in `webhook_events`. Every update is a timeline note; when all of an order's marketplace orders are paid the order moves PAID → PURCHASING → PURCHASED (actor `partner`), which sends the normal WhatsApp update. Problems are notes only.
 - **BuyEasy** has no status webhook; staff follow those orders in BuyEasy. Its Taobao create path is inferred and must be confirmed.
 - **No live calls in tests:** all four adapters are tested against MSW mocks built from the public docs. Mappings must be checked with real test keys before launch (go-live checklist).
+
+## Shipping estimator: live prices (after M9)
+
+- **Owner asked** for the estimator to connect to agencies that handle shipping to Ghana, for near-accurate prices. No Ghanaian clearing agent or China–Ghana consolidator offers an API, so: a partner forwarder's published rate sheet (CSV, synced nightly and on demand, lanes matched by name, missing lanes switched off), DHL Express MyDHL rating for express, SeaRates Logistics Explorer for air/LCL/FCL. Details in `docs/shipping-rate-sources.md`.
+- **Live quotes are lane cards with `pricing.type = "quote"`** (price for this exact shipment, valid today, `id = live:<source>:<product>`, version 0, never stored in `rate_cards`). They go through the same estimator (USD/GHS conversion, insurance, duty, ranges) and beat a rate card for the same method. Stored estimates keep the live id.
+- **Never blocking:** all live sources run in parallel with `LIVE_CARRIER_TIMEOUT_MS` (5 s default); failures and timeouts are logged and skipped.
+- **SeaRates is port to port:** origin and destination fees are copied from the matching rate card (same method, currency and destination) so Ghana port/handling charges are not lost.
+- **Duty stays in duty_config.** Ghana's ICUMS has no public API; the DHL Duty & Tax Calculator is recommended for checking rates but is not wired in (its request format is only shared after subscribing).

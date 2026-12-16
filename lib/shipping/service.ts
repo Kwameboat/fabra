@@ -11,6 +11,8 @@ import { logger } from "@/lib/logger";
 import { deliveryFeeFor } from "@/lib/pricing/delivery";
 import { checkProhibited } from "@/lib/pricing/prohibited";
 import { countryName, isCountryCode } from "./countries";
+import { liveQuotes } from "./live";
+import type { LiveQuoteRequest } from "./live/types";
 import { estimateShipping, toMetric, type EstimateConfig, type EstimateRequest, type EstimateResult, type LaneCard, type MethodEstimate } from "./estimate";
 import { CARGO_TYPES, rateCardPricingSchema, SHIPPING_METHODS, surchargesSchema, type ShippingMethod } from "./types";
 
@@ -72,19 +74,6 @@ export const rateCardSource: RateSource = {
   },
 };
 
-/**
- * Live courier / freight-rate APIs (skeleton, LIVE_CARRIER_RATES). Each adapter must map its
- * answer into a LaneCard-like price and respect the timeout so a slow API never blocks the page.
- * TODO(M9+): DHL Express / FedEx / UPS rating APIs and a sea-freight rate API, behind their own
- * env keys. Never called in tests.
- */
-export const liveCarrierSource: RateSource = {
-  name: "live_carriers",
-  async cards() {
-    return [];
-  },
-};
-
 function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([p, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
@@ -115,21 +104,17 @@ export function toLaneCard(r: typeof schema.rateCards.$inferSelect): LaneCard {
   };
 }
 
-async function loadCards(destCountry: string): Promise<LaneCard[]> {
-  const sources = [rateCardSource, ...(env().LIVE_CARRIER_RATES ? [liveCarrierSource] : [])];
-  const lists = await Promise.all(
-    sources.map((s) =>
-      withTimeout(
-        s.cards(destCountry).catch((err) => {
-          logger.warn({ source: s.name, err: (err as Error).message }, "rate source failed");
-          return [] as LaneCard[];
-        }),
-        s === rateCardSource ? 30_000 : env().LIVE_CARRIER_TIMEOUT_MS,
-        [] as LaneCard[],
-      ),
-    ),
+async function loadCards(destCountry: string, live: LiveQuoteRequest | null): Promise<LaneCard[]> {
+  const cards = await withTimeout(
+    rateCardSource.cards(destCountry).catch((err) => {
+      logger.warn({ source: rateCardSource.name, err: (err as Error).message }, "rate source failed");
+      return [] as LaneCard[];
+    }),
+    30_000,
+    [] as LaneCard[],
   );
-  return lists.flat();
+  if (!live || !env().LIVE_CARRIER_RATES) return cards;
+  return [...cards, ...(await liveQuotes(live, cards, env().LIVE_CARRIER_TIMEOUT_MS))];
 }
 
 export const ESTIMATOR_DEFAULTS = { spread_bps: 1000, fcl_suggest_cbm: 15, insurance_bps: 150 };
@@ -176,10 +161,11 @@ export async function createEstimate(raw: unknown, userId: string | null): Promi
   const presetCargo = presets.find((p) => p.cargoType !== "general")?.cargoType;
   const cargoType = input.cargoType !== "general" ? input.cargoType : check.specialGoods ? (/batter|power bank|lithium/i.test(input.description ?? "") ? "batteries" : "liquids") : (presetCargo ?? "general");
 
+  const metricPackages = input.packages.map((p) => toMetric({ ...p }, input.units));
   const [config, fx, cards, duty] = await Promise.all([
     loadPricingConfig(),
     getCurrentRates(),
-    loadCards(input.destination.country),
+    loadCards(input.destination.country, { origin: input.origin, destination: input.destination, packages: metricPackages, cargoType, date: new Date().toISOString().slice(0, 10) }),
     dutyFor(input.destination.country, [...new Set(presets.map((p) => p.category))]),
   ]);
   const est = config.estimator ?? ESTIMATOR_DEFAULTS;
@@ -197,7 +183,7 @@ export async function createEstimate(raw: unknown, userId: string | null): Promi
   const req: EstimateRequest = {
     origin: input.origin,
     destination: input.destination,
-    packages: input.packages.map((p) => toMetric({ ...p }, input.units)),
+    packages: metricPackages,
     cargoType,
     declaredValue: input.declaredValue ? { amountMinor: Math.round(input.declaredValue.amount * 100), currency: input.declaredValue.currency } : undefined,
     insurance: input.insurance,

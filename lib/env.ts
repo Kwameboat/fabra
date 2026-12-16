@@ -101,7 +101,18 @@ const serverSchema = z.object({
 
   /** Live courier/freight rating APIs for the estimator (skeleton only; off). */
   LIVE_CARRIER_RATES: bool,
-  LIVE_CARRIER_TIMEOUT_MS: z.coerce.number().int().positive().default(2500),
+  LIVE_CARRIER_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+  /** DHL Express MyDHL API (developer.dhl.com/express): live express prices for the estimator. */
+  DHL_EXPRESS_API_URL: z.string().default("https://express.api.dhl.com/mydhlapi"),
+  DHL_EXPRESS_API_KEY: z.string().default(""),
+  DHL_EXPRESS_API_SECRET: z.string().default(""),
+  DHL_EXPRESS_ACCOUNT: z.string().default(""),
+  /** SeaRates Logistics Explorer (searates.com): live air, LCL and FCL prices from many forwarders. */
+  SEARATES_PLATFORM_ID: z.string().default(""),
+  SEARATES_API_KEY: z.string().default(""),
+  /** CSV (e.g. a published Google Sheet) of a partner forwarder's rates, synced daily into rate cards. */
+  FORWARDER_SHEET_URL: z.string().default(""),
+  FORWARDER_SHEET_NAME: z.string().default(""),
 
   /** Observability (M8). All optional: without them nothing is sent. */
   SENTRY_DSN: optionalUrl,

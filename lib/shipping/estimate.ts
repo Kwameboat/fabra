@@ -20,6 +20,8 @@ export interface LaneCard extends RateCard {
   validFrom: string;
   validTo: string | null;
   isPlaceholder: boolean;
+  /** Set on quotes fetched live from a carrier API for this exact shipment; these beat rate cards. */
+  live?: { source: string; product?: string };
 }
 
 export interface EstimateRequest {
@@ -128,7 +130,7 @@ export function matchLanes(cards: LaneCard[], req: Pick<EstimateRequest, "origin
     if (card.cargoType !== req.cargoType && card.cargoType !== "general") continue;
     const match = laneMatch(card, req.origin);
     if (!match) continue;
-    const score = LANE_SCORE[match] * 100 + (card.cargoType === req.cargoType ? 10 : 0) + (card.destCity ? 1 : 0);
+    const score = (card.live ? 1000 : 0) + LANE_SCORE[match] * 100 + (card.cargoType === req.cargoType ? 10 : 0) + (card.destCity ? 1 : 0);
     const current = best.get(card.method);
     if (!current || score > current.score) best.set(card.method, { card, match, score });
   }

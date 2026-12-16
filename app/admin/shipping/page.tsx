@@ -6,12 +6,14 @@ import { Card } from "@/components/ui/card";
 import { listRateCards } from "@/lib/admin/shipping";
 import { countryName } from "@/lib/shipping/countries";
 import { METHOD_LABELS, estimatorAnalytics } from "@/lib/shipping/service";
-import { importRatesAction, rateCardAction } from "./actions";
+import { env } from "@/lib/env";
+import { importRatesAction, rateCardAction, syncForwarderAction } from "./actions";
 
 export const metadata = { title: "Shipping rates" };
 
 export default async function ShippingAdminPage() {
   const [cards, stats] = await Promise.all([listRateCards(), estimatorAnalytics(30)]);
+  const live = [env().DHL_EXPRESS_API_KEY ? "DHL Express" : null, env().SEARATES_API_KEY ? "SeaRates" : null].filter(Boolean);
   const today = new Date().toISOString().slice(0, 10);
   return (
     <section className="space-y-4">
@@ -32,6 +34,9 @@ export default async function ShippingAdminPage() {
       >
         Shipping estimator
       </PageTitle>
+      <p className="text-sm text-muted-foreground">
+        Live carrier prices: {env().LIVE_CARRIER_RATES && live.length ? `on (${live.join(", ")}). They replace rate cards for the same method when the carrier answers in time.` : "off. Estimates use the rate cards below."}
+      </p>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
@@ -80,6 +85,9 @@ export default async function ShippingAdminPage() {
           <ActionForm action={importRatesAction} submit="Import CSV" inline>
             <input type="file" name="file" accept=".csv,text/csv" aria-label="Rate card CSV" className="text-sm" />
           </ActionForm>
+          {env().FORWARDER_SHEET_URL ? (
+            <ActionForm action={syncForwarderAction} submit={`Sync ${env().FORWARDER_SHEET_NAME || "forwarder"} sheet now`} variant="outline" inline />
+          ) : null}
         </div>
       </Card>
 

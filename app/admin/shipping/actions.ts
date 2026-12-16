@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminError } from "@/lib/admin/orders";
-import { deletePreset, dutyInput, importRateCards, presetInput, saveDuty, savePreset, saveRateCard } from "@/lib/admin/shipping";
+import { deletePreset, dutyInput, importRateCards, presetInput, saveDuty, savePreset, saveRateCard, syncForwarderSheet } from "@/lib/admin/shipping";
+import { env } from "@/lib/env";
 import { requireStaff } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
 import { parseMajor } from "@/lib/money";
@@ -91,5 +92,15 @@ export async function leadQuoteAction(_p: ActionState, fd: FormData): Promise<Ac
     const payMinor = f(fd, "pay").trim() ? cedis("pay") : quoteMinor;
     await sendLeadQuote(uuid.parse(fd.get("leadId")), { quoteMinor, payMinor }, userId);
     return "Quote sent on WhatsApp with a payment link";
+  });
+}
+
+/** Pull the partner forwarder's rate sheet now instead of waiting for the daily job. */
+export async function syncForwarderAction(_p: ActionState, _fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const e = env();
+    if (!e.FORWARDER_SHEET_URL || !e.FORWARDER_SHEET_NAME) throw new AdminError("Set FORWARDER_SHEET_URL and FORWARDER_SHEET_NAME first.");
+    const r = await syncForwarderSheet({ url: e.FORWARDER_SHEET_URL, forwarder: e.FORWARDER_SHEET_NAME }, userId);
+    return `${e.FORWARDER_SHEET_NAME}: ${r.added} added, ${r.updated} updated, ${r.deactivated} switched off`;
   });
 }

@@ -1,6 +1,8 @@
 import "server-only";
 import { and, eq, gt, isNotNull, lt, lte, sql } from "drizzle-orm";
+import { syncForwarderSheet } from "@/lib/admin/shipping";
 import { db, schema } from "@/lib/db";
+import { env } from "@/lib/env";
 import { FX_PAIRS, type FxPair } from "@/lib/fx/types";
 import { getFxProvider } from "@/lib/fx/service";
 import { logger } from "@/lib/logger";
@@ -113,3 +115,12 @@ export async function refreshFxHourly(now = new Date()): Promise<{ stored: FxPai
   return { stored: toStore, held };
 }
 
+
+/** Daily: pulls the partner forwarder's rate sheet into rate cards (when FORWARDER_SHEET_URL is set). */
+export async function syncForwarderSheetDaily(): Promise<{ skipped: true } | { added: number; updated: number; deactivated: number }> {
+  const e = env();
+  if (!e.FORWARDER_SHEET_URL || !e.FORWARDER_SHEET_NAME) return { skipped: true };
+  const result = await syncForwarderSheet({ url: e.FORWARDER_SHEET_URL, forwarder: e.FORWARDER_SHEET_NAME }, null);
+  logger.info({ forwarder: e.FORWARDER_SHEET_NAME, ...result }, "forwarder rate sheet synced");
+  return result;
+}

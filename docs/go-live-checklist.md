@@ -30,6 +30,7 @@ Tick every line before switching DNS to production. Owner in brackets; "Ops" = w
 - [ ] Pricing config reviewed in `/admin/pricing`: service fee, FX margin, China delivery, Paystack fee pass-through, delivery fees by region (all seeds are placeholders). (Owner)
 - [ ] Live FX source configured (`FX_PROVIDER=http`) and the rate in admin matches the bank/MoMo rate you buy at. (Owner)
 - [ ] Every rate card in `/admin/shipping` checked against the forwarder's current price list; placeholder flags cleared; unused lanes deleted. (Owner)
+- [ ] Partner forwarder's rate sheet connected (`FORWARDER_SHEET_URL`) and synced; DHL Express and SeaRates accounts set up and `LIVE_CARRIER_RATES=true` after checking a few live prices against real invoices (`docs/shipping-rate-sources.md`). (Owner)
 - [ ] Duty rates in `/admin/shipping/duty` checked with a licensed customs broker and marked confirmed. (Owner)
 - [ ] Prohibited items list checked against GRA customs rules and airline/forwarder rules. (Owner)
 - [ ] Pickup points have real addresses, hours and phone numbers. (Ops)

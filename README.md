@@ -55,6 +55,7 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 | Purchasing partner | `PARTNER_DEFAULT=manual` (admin queue) | Elim (`ELIM_*`, webhook `https://<app>/api/webhooks/elim`) or BuyEasy (`BUYEASY_*`), plus the `CHINA_WAREHOUSE_*` address; staff choose per order in `/admin` |
 | Error tracking | off (no DSN) | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENVIRONMENT`; loads after the page is idle |
 | Product analytics | off (no key) | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (EU cloud); no autocapture or recordings |
+| Live shipping prices | off: estimates use rate cards | `LIVE_CARRIER_RATES=true` + DHL Express (`DHL_EXPRESS_*`) and/or SeaRates (`SEARATES_*`); partner forwarder sheet via `FORWARDER_SHEET_URL` (see `docs/shipping-rate-sources.md`) |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
 
@@ -79,4 +80,5 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 - `docs/whatsapp-templates.md`: templates to submit to Meta
 - `docs/security-review.md`: M8 security review and accepted risks
 - `docs/go-live-checklist.md`: everything to do before launch
+- `docs/shipping-rate-sources.md`: live carrier prices and the forwarder rate sheet for the estimator
 - `docs/buying-and-catalogue-partners.md`: which buying agents and product-data APIs we chose, and what to sign up for

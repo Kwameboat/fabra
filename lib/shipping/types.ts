@@ -26,6 +26,11 @@ export const rateCardPricingSchema = z.discriminatedUnion("type", [
     type: z.literal("per_container"),
     priceMinor: minor,
   }),
+  /** A live carrier quote for one specific shipment (never stored as a rate card). */
+  z.object({
+    type: z.literal("quote"),
+    priceMinor: minor,
+  }),
 ]);
 export type RateCardPricing = z.infer<typeof rateCardPricingSchema>;
 
@@ -65,7 +70,7 @@ export interface Package {
 export interface FreightResult {
   currency: RateCard["currency"];
   /** What was charged for: kg (air/express), freight units = max(CBM, tonnes) (LCL), or containers. */
-  chargeable: { unit: "kg" | "cbm" | "container"; value: number };
+  chargeable: { unit: "kg" | "cbm" | "container" | "shipment"; value: number };
   baseMinor: number;
   surchargeMinor: number;
   feesMinor: number;

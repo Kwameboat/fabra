@@ -89,7 +89,7 @@ export default async function EstimatePage({ params }: Props) {
                   <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">See the breakdown</summary>
                   <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
                     <dt>
-                      Freight ({m.chargeable.value} {m.chargeable.unit === "kg" ? "kg charged" : m.chargeable.unit === "cbm" ? "freight units (m³ or tonnes)" : "container"})
+                      Freight ({m.chargeable.value} {m.chargeable.unit === "kg" ? "kg charged" : m.chargeable.unit === "cbm" ? "freight units (m³ or tonnes)" : m.chargeable.unit === "shipment" ? "live carrier quote" : "container"})
                       {m.minChargeApplied ? ", minimum charge" : ""}
                     </dt>
                     <dd>{formatMoney(m.breakdown.freightMinor)}</dd>

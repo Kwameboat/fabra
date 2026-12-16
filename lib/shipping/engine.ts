@@ -71,6 +71,11 @@ export function priceFreight(card: RateCard, packages: Package[], cargoType: Car
       chargeable = { unit: "container", value: 1 };
       break;
     }
+    case "quote": {
+      baseMinor = card.pricing.priceMinor;
+      chargeable = { unit: "shipment", value: 1 };
+      break;
+    }
   }
 
   const minChargeApplied = baseMinor < card.minChargeMinor;
