@@ -9,7 +9,7 @@ your free GitHub Codespaces hours (personal accounts get 120 core hours a month;
 
 1. Sign in to GitHub in your browser (Chrome on Android works).
 2. Open **https://codespaces.new/Kwameboat/fabra?quickstart=1** and tap **Create codespace**.
-3. Wait about 8 minutes the first time (about 2 minutes on later starts). When it's ready, the app
+3. Wait about 5 minutes the first time (about 2 minutes on later starts). When it's ready, the app
    opens in a new tab. If it doesn't, open the **Ports** tab, find **FaBra app (3000)** and tap the
    globe icon. Progress is in `/tmp/fabra-demo.log`.
 
