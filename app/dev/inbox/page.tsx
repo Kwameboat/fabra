@@ -19,7 +19,7 @@ export default async function DevInboxPage() {
       {rows.length === 0 ? <p>No messages yet.</p> : null}
       <ul className="space-y-3">
         {rows.map((n) => (
-          <li key={n.id}>
+          <li key={n.id} data-phone={n.toPhone}>
             <Card className="space-y-1">
               <p className="text-xs text-muted-foreground">
                 {formatPhone(n.toPhone)} · {n.template} · {n.status} · {n.createdAt.toLocaleString("en-GB")}

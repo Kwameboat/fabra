@@ -11,7 +11,8 @@ export async function signIn(page: Page, next: string) {
 
   const inbox = await page.context().newPage();
   await inbox.goto("/dev/inbox");
-  const body = await inbox.getByTestId("inbox-body").first().textContent();
+  // Tests run in parallel: read the newest message sent to this number only.
+  const body = await inbox.locator(`li[data-phone="+233${local.slice(1)}"]`).getByTestId("inbox-body").first().textContent();
   const code = body?.match(/\d{6}/)?.[0];
   expect(code, "OTP code in dev inbox").toBeTruthy();
   await inbox.close();

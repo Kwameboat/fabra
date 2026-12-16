@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -59,5 +60,6 @@ export async function addToCartAction(_prev: QuoteFormState, formData: FormData)
     logger.error({ err: (err as Error).message }, "addToCart failed");
     return { error: "We couldn't add that to your cart. Please try again." };
   }
+  revalidatePath("/cart");
   redirect("/cart");
 }
