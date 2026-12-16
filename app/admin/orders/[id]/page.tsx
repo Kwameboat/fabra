@@ -23,7 +23,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const data = await getAdminOrder(id);
   if (!data) notFound();
-  const { order, customer, quote, items, events, payments, photos, shipment, address, pickup, lines, label } = data;
+  const { order, customer, quote, items, events, payments, photos, shipment, address, pickup, lines, label, notifications } = data;
   const next = nextStatuses(order.status, { previousStatus: order.previousStatus, balanceDueMinor: order.balanceDueMinor });
   const spentFen = items.flatMap((i) => i.purchases).reduce((s, p) => s + p.actualCostMinor, 0);
   const quotedFen = items.reduce((s, i) => s + i.quoteItem.lineTotalMinor, 0);
@@ -227,6 +227,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             {payments.map((p) => (
               <p key={p.id}>
                 {p.kind} {formatMoney(p.amountMinor)} · <strong>{p.status}</strong> · {p.reference}
+                {p.status === "success" ? (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href={`/receipts/${encodeURIComponent(p.reference)}`} className="underline" target="_blank" rel="noopener">
+                      receipt
+                    </a>
+                  </>
+                ) : null}
               </p>
             ))}
             <ActionForm action={balanceAction} submit="Set balance due" variant="outline">
@@ -261,6 +270,20 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               </p>
             </Card>
           ) : null}
+
+          <Card className="space-y-1 text-sm">
+            <CardTitle>WhatsApp updates</CardTitle>
+            {notifications.length === 0 ? <p className="text-muted-foreground">None sent yet.</p> : null}
+            <ul className="space-y-1">
+              {notifications.map((n) => (
+                <li key={n.id}>
+                  {n.template} · <strong className={n.status === "failed" ? "text-kente-red" : undefined}>{n.status}</strong> ·{" "}
+                  {n.createdAt.toLocaleString("en-GB", { timeZone: "Africa/Accra", dateStyle: "short", timeStyle: "short" })}
+                  {n.error && n.status === "failed" ? <span className="block text-xs text-muted-foreground">{n.error}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </Card>
         </div>
       </div>
     </section>

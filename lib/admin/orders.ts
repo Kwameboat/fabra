@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import type { Product, Variant } from "@/lib/catalog/types";
 import { db, schema } from "@/lib/db";
+import { afterCommit, runTx } from "@/lib/db/tx";
 import { sanitizeImage } from "@/lib/images/sanitize";
+import { publish } from "@/lib/jobs";
 import { applyTransition, type Actor, type Order } from "@/lib/orders/service";
 import { TransitionError, type OrderStatus } from "@/lib/orders/state-machine";
 import { getPartner, type PartnerName } from "@/lib/partners";
@@ -81,7 +83,7 @@ export async function getAdminOrder(id: string) {
     .innerJoin(schema.quotes, eq(schema.quotes.id, schema.orders.quoteId))
     .where(eq(schema.orders.id, id));
   if (!row) return null;
-  const [items, purchases, events, payments, photos, shipment, address, pickup] = await Promise.all([
+  const [items, purchases, events, payments, photos, shipment, address, pickup, notifications] = await Promise.all([
     db
       .select({ item: schema.orderItems, quoteItem: schema.quoteItems })
       .from(schema.orderItems)
@@ -99,6 +101,11 @@ export async function getAdminOrder(id: string) {
       .where(eq(schema.shipmentItems.orderId, id)),
     row.order.addressId ? db.select().from(schema.addresses).where(eq(schema.addresses.id, row.order.addressId)) : Promise.resolve([]),
     row.order.pickupLocationId ? db.select().from(schema.pickupLocations).where(eq(schema.pickupLocations.id, row.order.pickupLocationId)) : Promise.resolve([]),
+    db
+      .select({ id: schema.notifications.id, template: schema.notifications.template, status: schema.notifications.status, error: schema.notifications.error, createdAt: schema.notifications.createdAt })
+      .from(schema.notifications)
+      .where(eq(schema.notifications.orderId, id))
+      .orderBy(desc(schema.notifications.createdAt)),
   ]);
   const storage = getStorage();
   const photoViews = await Promise.all(photos.map(async (p) => ({ ...p, url: await storage.signedUrl("qc-photos", p.storagePath, 3600) })));
@@ -118,6 +125,7 @@ export async function getAdminOrder(id: string) {
     shipment: shipment[0] ?? null,
     address: address[0] ?? null,
     pickup: pickup[0] ?? null,
+    notifications,
   };
 }
 
@@ -132,7 +140,7 @@ export async function bulkTransition(orderIds: string[], to: OrderStatus, userId
   const results: { orderId: string; ok: boolean; error?: string }[] = [];
   for (const orderId of orderIds) {
     try {
-      await db.transaction(async (tx) => applyTransition(tx, await lockOrder(tx, orderId), to, staff(userId), note || undefined));
+      await runTx(async (tx) => applyTransition(tx, await lockOrder(tx, orderId), to, staff(userId), note || undefined));
       results.push({ orderId, ok: true });
     } catch (err) {
       results.push({ orderId, ok: false, error: err instanceof TransitionError || err instanceof AdminError ? err.message : "Unexpected error" });
@@ -144,7 +152,7 @@ export async function bulkTransition(orderIds: string[], to: OrderStatus, userId
 export async function addOrderNote(orderId: string, userId: string, note: string) {
   const text = note.trim();
   if (!text) throw new AdminError("Write a note first.");
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const order = await lockOrder(tx, orderId);
     await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: "staff", actorId: userId, note: text.slice(0, 2000) });
   });
@@ -153,7 +161,7 @@ export async function addOrderNote(orderId: string, userId: string, note: string
 type ItemStatus = (typeof schema.orderItemStatus.enumValues)[number];
 
 export async function setItemStatus(orderItemId: string, status: ItemStatus, userId: string, note?: string) {
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const [item] = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.id, orderItemId)).for("update");
     if (!item) throw new AdminError("Item not found");
     const order = await lockOrder(tx, item.orderId);
@@ -165,7 +173,7 @@ export async function setItemStatus(orderItemId: string, status: ItemStatus, use
 /** Records what we actually paid the seller (CNY fen) and marks the item bought. */
 export async function recordPurchase(orderItemId: string, actualCostFen: number, sellerOrderNo: string | null, userId: string) {
   if (!Number.isSafeInteger(actualCostFen) || actualCostFen <= 0) throw new AdminError("Enter the amount paid to the seller.");
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const [item] = await tx.select().from(schema.orderItems).where(eq(schema.orderItems.id, orderItemId)).for("update");
     if (!item) throw new AdminError("Item not found");
     const order = await lockOrder(tx, item.orderId);
@@ -210,7 +218,7 @@ export async function setOrderPartner(orderId: string, partner: PartnerName, use
       }),
     }));
   }
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const order = await lockOrder(tx, orderId);
     await tx.update(schema.orders).set({ partner, partnerOrderId, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
     await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: "staff", actorId: userId, note: `Purchasing partner set to ${partner}${partnerOrderId ? ` (${partnerOrderId})` : ""}` });
@@ -221,9 +229,10 @@ export async function setOrderPartner(orderId: string, partner: PartnerName, use
 export async function setBalanceDue(orderId: string, amountMinor: number, reason: string, userId: string) {
   if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) throw new AdminError("Enter a valid amount.");
   if (!reason.trim()) throw new AdminError("Say why the balance changed.");
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const order = await lockOrder(tx, orderId);
     await tx.update(schema.orders).set({ balanceDueMinor: amountMinor, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+    if (amountMinor > order.balanceDueMinor) afterCommit(tx, () => publish("order/balance.raised", { orderId, amountMinor, reason: reason.trim() }));
     await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: "staff", actorId: userId, note: `Balance due set to GH₵${(amountMinor / 100).toFixed(2)}: ${reason.trim()}` });
   });
 }

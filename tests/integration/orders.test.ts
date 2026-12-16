@@ -32,6 +32,7 @@ describe.skipIf(!url)("orders, payments and webhooks", async () => {
       const orders = await sql`select id from public.orders where user_id = ${id}`;
       const ids = orders.map((o) => o.id as string);
       if (ids.length) {
+        await sql`delete from public.notifications where order_id in ${sql(ids)}`;
         await sql`delete from public.payments where order_id in ${sql(ids)}`;
         await sql`delete from public.orders where id in ${sql(ids)}`;
       }

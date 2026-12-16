@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { loadPricingConfig, loadRateCardById } from "@/lib/config/pricing";
 import { db, schema } from "@/lib/db";
+import { afterCommit, runTx } from "@/lib/db/tx";
+import { publish } from "@/lib/jobs";
 import { formatMoney } from "@/lib/money";
 import { applyTransition, type Actor, type Order, type Tx } from "@/lib/orders/service";
 import { orderNumberLabel } from "@/lib/payments/reference";
@@ -66,7 +68,7 @@ async function lockOrder(tx: Tx, id: string): Promise<Order> {
 }
 
 export async function addOrderToBatch(shipmentId: string, orderId: string, userId: string) {
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const s = await lockShipment(tx, shipmentId);
     if (s.status !== "open") throw new AdminError("This batch has already shipped.");
     const order = await lockOrder(tx, orderId);
@@ -80,7 +82,7 @@ export async function addOrderToBatch(shipmentId: string, orderId: string, userI
 }
 
 export async function removeOrderFromBatch(shipmentId: string, orderId: string, userId: string) {
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const s = await lockShipment(tx, shipmentId);
     if (s.status !== "open") throw new AdminError("This batch has already shipped.");
     const order = await lockOrder(tx, orderId);
@@ -102,7 +104,7 @@ export async function recordMeasurement(shipmentItemId: string, weightKg: number
   if (!(weightKg > 0 && weightKg < 100_000)) throw new AdminError("Enter the weight in kg.");
   if (volumeCbm !== null && !(volumeCbm > 0 && volumeCbm < 1000)) throw new AdminError("Enter the volume in CBM.");
   const config = await loadPricingConfig();
-  return db.transaction(async (tx) => {
+  return runTx(async (tx) => {
     const [item] = await tx.select().from(schema.shipmentItems).where(eq(schema.shipmentItems.id, shipmentItemId)).for("update");
     if (!item) throw new AdminError("Batch item not found");
     const s = await lockShipment(tx, item.shipmentId);
@@ -130,7 +132,9 @@ export async function recordMeasurement(shipmentItemId: string, weightKg: number
       .set({ weightKg: String(weightKg), volumeCbm: volumeCbm === null ? null : String(volumeCbm), balanceRaisedMinor: result.balanceMinor, measuredAt: new Date() })
       .where(eq(schema.shipmentItems.id, item.id));
     if (delta !== 0) {
-      await tx.update(schema.orders).set({ balanceDueMinor: Math.max(0, order.balanceDueMinor + delta), updatedAt: new Date() }).where(eq(schema.orders.id, order.id));
+      const balanceDueMinor = Math.max(0, order.balanceDueMinor + delta);
+      await tx.update(schema.orders).set({ balanceDueMinor, updatedAt: new Date() }).where(eq(schema.orders.id, order.id));
+      if (delta > 0) afterCommit(tx, () => publish("order/balance.raised", { orderId: order.id, amountMinor: balanceDueMinor, reason: "actual shipping weight" }));
     }
     const measured = `${weightKg} kg${volumeCbm !== null ? `, ${volumeCbm} CBM` : ""}`;
     await tx.insert(schema.orderEvents).values({
@@ -146,7 +150,7 @@ export async function recordMeasurement(shipmentItemId: string, weightKg: number
 }
 
 export async function markBatchShipped(shipmentId: string, carrier: string | null, tracking: string | null, userId: string) {
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const s = await lockShipment(tx, shipmentId);
     if (s.status !== "open") throw new AdminError("This batch has already shipped.");
     const items = await tx.select().from(schema.shipmentItems).where(eq(schema.shipmentItems.shipmentId, shipmentId));
@@ -165,7 +169,7 @@ export async function markBatchShipped(shipmentId: string, carrier: string | nul
 }
 
 export async function markBatchArrived(shipmentId: string, userId: string) {
-  await db.transaction(async (tx) => {
+  await runTx(async (tx) => {
     const s = await lockShipment(tx, shipmentId);
     if (s.status !== "shipped") throw new AdminError("Only a shipped batch can arrive.");
     const items = await tx.select().from(schema.shipmentItems).where(eq(schema.shipmentItems.shipmentId, shipmentId));

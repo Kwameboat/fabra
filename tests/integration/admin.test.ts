@@ -35,6 +35,7 @@ describe.skipIf(!url)("admin panel services", async () => {
     if (orders.length) {
       await sql`delete from public.shipment_items where order_id in ${sql(orders)}`;
       await sql`delete from public.purchases where order_id in ${sql(orders)}`;
+      await sql`delete from public.notifications where order_id in ${sql(orders)}`;
       await sql`delete from public.payments where order_id in ${sql(orders)}`;
       await sql`delete from public.orders where id in ${sql(orders)}`;
     }

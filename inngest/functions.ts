@@ -1,0 +1,42 @@
+import "server-only";
+import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/whatsapp";
+import { inngest } from "@/lib/jobs/client";
+import type { JobEvents } from "@/lib/jobs/events";
+import { queueBalanceUpdate, queueStatusUpdate } from "@/lib/jobs/handlers";
+import { refreshFxHourly, sweepQuotes } from "@/lib/jobs/sweeps";
+
+const RETRIES = 5;
+
+/** Queue (once, memoised by the step) then deliver with retries; the final failure marks the row failed. */
+function notifier<N extends keyof JobEvents>(id: string, event: N, queue: (data: JobEvents[N]) => Promise<string | null>) {
+  const client = inngest();
+  return client.createFunction(
+    {
+      id,
+      retries: RETRIES,
+      triggers: [{ event }],
+    },
+    async ({ event: e, step }) => {
+      const notificationId = await step.run("queue", () => queue(e.data as JobEvents[N]));
+      if (!notificationId) return { skipped: true };
+      try {
+        const result = await step.run("deliver", () => deliverWhatsApp(notificationId));
+        return { notificationId, result };
+      } catch (err) {
+        // step.run rethrows once its own retries are spent: record the failure for staff.
+        await step.run("mark-failed", () => markNotificationFailed(notificationId, (err as Error).message));
+        throw err;
+      }
+    },
+  );
+}
+
+export function functions() {
+  const client = inngest();
+  return [
+    notifier("notify-order-status", "order/status.changed", queueStatusUpdate),
+    notifier("notify-balance-due", "order/balance.raised", queueBalanceUpdate),
+    client.createFunction({ id: "sweep-quotes", retries: 2, triggers: [{ cron: "*/15 * * * *" }] }, async ({ step }) => step.run("sweep", () => sweepQuotes())),
+    client.createFunction({ id: "refresh-fx", retries: 2, triggers: [{ cron: "0 * * * *" }] }, async ({ step }) => step.run("refresh", () => refreshFxHourly())),
+  ];
+}

@@ -20,6 +20,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Skip static assets, the service worker and webhooks (they authenticate by signature).
-    "/((?!_next/static|_next/image|serwist|brand|icons|favicon.ico|manifest.webmanifest|api/webhooks|api/auth/send-sms-hook|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|serwist|brand|icons|favicon.ico|manifest.webmanifest|api/webhooks|api/inngest|api/auth/send-sms-hook|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
   ],
 };

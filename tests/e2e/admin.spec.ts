@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { signIn } from "./helpers";
+import { inboxMessage, signIn } from "./helpers";
 
 /**
  * Paid order -> staff buys it in the admin panel -> customer sees the new status.
@@ -18,7 +18,7 @@ test("staff move a paid order to Bought and the customer sees it", async ({ page
   await page.getByRole("button", { name: "Get my price in GHS" }).click();
   await page.getByRole("link", { name: "Pay with MoMo or card" }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
-  await signIn(page, new URL(page.url()).searchParams.get("next")!);
+  const customerLocal = await signIn(page, new URL(page.url()).searchParams.get("next")!);
   await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/);
   await page.getByRole("button", { name: "Pay with MoMo or card" }).click();
   await page.getByRole("button", { name: /succeeds/ }).click();
@@ -55,6 +55,14 @@ test("staff move a paid order to Bought and the customer sees it", async ({ page
 
   await page.goto(orderPath);
   await expect(page.getByTestId("order-status")).toHaveText("Bought");
+
+  // WhatsApp (mock) got both updates, and the PDF receipt opens.
+  expect(await inboxMessage(page, customerLocal, "payment_confirmed")).toMatch(/received your payment of .+\/receipts\//);
+  expect(await inboxMessage(page, customerLocal, "order_purchased")).toContain("we've bought the items");
+  const receiptHref = await page.getByRole("link", { name: "Receipt (PDF)" }).getAttribute("href");
+  const receipt = await page.request.get(receiptHref!);
+  expect(receipt.status()).toBe(200);
+  expect(receipt.headers()["content-type"]).toBe("application/pdf");
 });
 
 test.afterEach(async ({ page }, info) => {

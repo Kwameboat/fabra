@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M4** (M3 + staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M5** (WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -44,7 +44,9 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 
 | Integration | Mock (default) | Live |
 | --- | --- | --- |
-| WhatsApp + OTP | `WHATSAPP_MODE=mock` → `/dev/inbox` | `WHATSAPP_MODE=live` + `WHATSAPP_*` vars, approved `otp_code` template (`docs/whatsapp-templates.md`) |
+| WhatsApp + OTP | `WHATSAPP_MODE=mock` → `/dev/inbox` | `WHATSAPP_MODE=live` + `WHATSAPP_*` vars, all templates approved by Meta (`docs/whatsapp-templates.md`); webhook URL `https://<app>/api/webhooks/whatsapp` with `WHATSAPP_VERIFY_TOKEN`, subscribed to `messages` |
+| Background jobs | `JOBS_MODE=inline` (runs right after the change, no crons) | `JOBS_MODE=inngest` + `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`; sync `https://<app>/api/inngest` in Inngest Cloud. Locally: `npx inngest-cli@latest dev` with `JOBS_MODE=inngest` |
+| Receipts | dev signing secret | `RECEIPT_LINK_SECRET` (random, keep stable) |
 | Product catalogue | `CATALOG_PROVIDER=mock` | `CATALOG_PROVIDER=http` + `CATALOG_BASE_URL`, `CATALOG_API_KEY`; implement the field mapping in `lib/catalog/http-provider.ts` |
 | Exchange rates | `FX_PROVIDER=mock` (placeholder rates) | `FX_PROVIDER=http` + `FX_API_URL` (+ `FX_API_KEY`) |
 | Payments | `PAYSTACK_MODE=mock` → `/dev/checkout` (success/fail buttons) | `PAYSTACK_MODE=live` + `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY`; webhook URL `https://<app>/api/webhooks/paystack` in the Paystack dashboard |
@@ -52,7 +54,7 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 | Purchasing partner | `PARTNER_DEFAULT=manual` (admin queue) | `PARTNER_DEFAULT=api` + `PARTNER_API_URL`, `PARTNER_API_KEY`; finish the mapping in `lib/partners/index.ts` (M9) |
 | Supabase Send SMS hook | local hook URL in `supabase/config.jsonc` | Dashboard → Authentication → Hooks → Send SMS → HTTPS `https://<app>/api/auth/send-sms-hook`, same secret as `SEND_SMS_HOOK_SECRET` |
 
-More integrations (Inngest, OpenRouter) are added in later milestones; each gets a row here.
+More integrations (OpenRouter) are added in later milestones; each gets a row here.
 
 ## Milestones
 
@@ -60,7 +62,7 @@ More integrations (Inngest, OpenRouter) are added in later milestones; each gets
 - [x] **M2** Catalogue (mock provider + URL parser), product page, pricing engine + quotes
 - [x] **M3** Paystack, orders, state machine, cart/checkout
 - [x] **M4** Admin panel
-- [ ] **M5** WhatsApp notifications via Inngest; receipts
+- [x] **M5** WhatsApp notifications via Inngest, receipts
 - [ ] **M6** OpenRouter wrapper, agent chat, FaBra Assistant
 - [ ] **M7** Refunds, balance payments, credits, reports
 - [ ] **M7.5** Global shipping estimator

@@ -134,7 +134,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
           .filter((p) => p.status === "success")
           .map((p) => (
             <p key={p.id} className="text-muted-foreground">
-              Paid {formatMoney(p.amountMinor)} by {p.channel === "mobile_money" ? "mobile money" : (p.channel ?? "Paystack")} · ref {p.reference}
+              Paid {formatMoney(p.amountMinor)} by {p.channel === "mobile_money" ? "mobile money" : (p.channel ?? "Paystack")} · ref {p.reference} ·{" "}
+              <a href={`/receipts/${encodeURIComponent(p.reference)}`} className="underline" target="_blank" rel="noopener">
+                Receipt (PDF)
+              </a>
             </p>
           ))}
         <Link href={`/quotes/${order.quoteId}`} className="underline">

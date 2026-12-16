@@ -52,6 +52,13 @@ const serverSchema = z.object({
   PARTNER_API_URL: z.string().default(""),
   PARTNER_API_KEY: z.string().default(""),
 
+  /** inline: run background jobs right after the request (dev/tests). inngest: send to Inngest (production). */
+  JOBS_MODE: z.enum(["inline", "inngest"]).default("inline"),
+  INNGEST_EVENT_KEY: z.string().default(""),
+  INNGEST_SIGNING_KEY: z.string().default(""),
+  /** Signs public receipt links sent on WhatsApp. */
+  RECEIPT_LINK_SECRET: z.string().default(""),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
@@ -77,6 +84,7 @@ function assertLiveConfig(e: ServerEnv) {
   if (e.CATALOG_PROVIDER === "http" && (!e.CATALOG_BASE_URL || !e.CATALOG_API_KEY)) {
     throw new Error("CATALOG_BASE_URL and CATALOG_API_KEY are required when CATALOG_PROVIDER=http");
   }
+  if (e.JOBS_MODE === "inngest" && (!e.INNGEST_EVENT_KEY || !e.INNGEST_SIGNING_KEY)) throw new Error("INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY are required when JOBS_MODE=inngest");
   if (e.STORAGE_MODE === "supabase" && !e.SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_MODE=supabase");
   if (e.PARTNER_DEFAULT === "api" && !e.PARTNER_API_URL) throw new Error("PARTNER_API_URL is required when PARTNER_DEFAULT=api");
   if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");

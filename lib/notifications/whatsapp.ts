@@ -1,0 +1,80 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/lib/db";
+import { env } from "@/lib/env";
+import { logger } from "@/lib/logger";
+import { WhatsAppCloudClient } from "@/lib/whatsapp/client";
+import { renderTemplate, templateComponents, TEMPLATES, type TemplateName, type TemplateParams } from "@/lib/whatsapp/templates";
+
+export interface QueueInput<N extends TemplateName> {
+  userId: string;
+  orderId?: string | null;
+  template: N;
+  params: TemplateParams<N>;
+  /** Dynamic part of the template's URL button, e.g. "orders/<id>". */
+  buttonUrlSuffix?: string;
+  /** Extra keys stored with the params (for de-duplication queries), never sent. */
+  meta?: Record<string, string>;
+}
+
+/**
+ * Creates the notifications row for a utility template, or returns null when the customer has
+ * turned WhatsApp updates off or deleted their account. Delivery is a separate, idempotent step.
+ */
+export async function queueWhatsApp(input: AnyWhatsAppMessage): Promise<string | null> {
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, input.userId));
+  if (!user || user.deletedAt || !user.whatsappOptIn) {
+    logger.info({ userId: input.userId, template: input.template }, "WhatsApp update skipped (opted out)");
+    return null;
+  }
+  const [row] = await db
+    .insert(schema.notifications)
+    .values({
+      userId: user.id,
+      orderId: input.orderId ?? null,
+      channel: "whatsapp",
+      toPhone: user.phone,
+      template: input.template,
+      params: { ...input.params, ...(input.meta ?? {}), ...(input.buttonUrlSuffix ? { _button: input.buttonUrlSuffix } : {}) },
+      body: renderTemplate(input.template, input.params as TemplateParams<typeof input.template>),
+      status: "queued",
+      costCategory: TEMPLATES[input.template].category === "authentication" ? "authentication" : "utility",
+    })
+    .returning({ id: schema.notifications.id });
+  return row!.id;
+}
+
+let client: WhatsAppCloudClient | undefined;
+function cloud() {
+  const e = env();
+  client ??= new WhatsAppCloudClient({ apiVersion: e.WHATSAPP_API_VERSION, phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID, accessToken: e.WHATSAPP_ACCESS_TOKEN });
+  return client;
+}
+
+/** Sends a queued notification. Safe to retry: anything already sent is left alone. */
+export async function deliverWhatsApp(notificationId: string): Promise<"sent" | "mock" | "skipped"> {
+  const [n] = await db.select().from(schema.notifications).where(eq(schema.notifications.id, notificationId));
+  if (!n || n.status !== "queued") return "skipped";
+  if (env().WHATSAPP_MODE === "mock") {
+    await db.update(schema.notifications).set({ status: "mock", updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+    logger.info({ template: n.template, to: n.toPhone }, "Mock WhatsApp recorded in dev inbox");
+    return "mock";
+  }
+  const template = n.template as TemplateName;
+  const { _button, ...rest } = n.params as Record<string, string>;
+  try {
+    const { messageId } = await cloud().sendTemplate({ toE164: n.toPhone, template, components: templateComponents(template, rest as TemplateParams<typeof template>, _button) });
+    await db.update(schema.notifications).set({ status: "sent", providerMessageId: messageId, updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+    return "sent";
+  } catch (err) {
+    await db.update(schema.notifications).set({ error: (err as Error).message.slice(0, 500), updatedAt: new Date() }).where(eq(schema.notifications.id, n.id));
+    throw err; // the job retries; after the last attempt it is marked failed
+  }
+}
+
+export async function markNotificationFailed(notificationId: string, error: string) {
+  await db.update(schema.notifications).set({ status: "failed", error: error.slice(0, 500), updatedAt: new Date() }).where(eq(schema.notifications.id, notificationId));
+}
+
+/** A message for any template, with params checked against that template. */
+export type AnyWhatsAppMessage = { [N in TemplateName]: QueueInput<N> }[TemplateName];

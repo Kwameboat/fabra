@@ -2,6 +2,8 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { loadPricingConfig } from "@/lib/config/pricing";
 import { db, schema } from "@/lib/db";
+import { afterCommit, runTx } from "@/lib/db/tx";
+import { publish } from "@/lib/jobs";
 import { logger } from "@/lib/logger";
 import { paymentReference } from "@/lib/payments/reference";
 import type { VerifiedTransaction } from "@/lib/payments/types";
@@ -27,7 +29,10 @@ export class CheckoutError extends Error {
   }
 }
 
-/** Moves a locked order to `to`, enforcing the state machine and writing the audit event. */
+/**
+ * Moves a locked order to `to`, enforcing the state machine and writing the audit event.
+ * The customer's WhatsApp update is published once the transaction commits (see runTx).
+ */
 export async function applyTransition(tx: Tx, order: Order, to: OrderStatus, actor: Actor, note?: string, extra: Partial<Order> = {}) {
   assertTransition(order.status, to, { balanceDueMinor: extra.balanceDueMinor ?? order.balanceDueMinor, previousStatus: order.previousStatus });
   const [updated] = await tx
@@ -36,12 +41,13 @@ export async function applyTransition(tx: Tx, order: Order, to: OrderStatus, act
     .where(eq(schema.orders.id, order.id))
     .returning();
   await tx.insert(schema.orderEvents).values({ orderId: order.id, fromStatus: order.status, toStatus: to, actorType: actor.type, actorId: actor.id ?? null, note });
+  afterCommit(tx, () => publish("order/status.changed", { orderId: order.id, to }));
   return updated!;
 }
 
 /** Locks the order row and applies a status change (staff tools, jobs, partner callbacks). */
 export async function transitionOrder(orderId: string, to: OrderStatus, actor: Actor, note?: string): Promise<Order> {
-  return db.transaction(async (tx) => {
+  return runTx(async (tx) => {
     const [order] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
     if (!order) throw new CheckoutError("Order not found", "NOT_FOUND");
     return applyTransition(tx, order, to, actor, note);
@@ -64,7 +70,7 @@ export interface StartCheckoutResult {
  */
 export async function startCheckout(userId: string, quoteId: string, delivery: DeliveryChoice): Promise<StartCheckoutResult> {
   const config = await loadPricingConfig();
-  return db.transaction(async (tx) => {
+  return runTx(async (tx) => {
     const [quote] = await tx.select().from(schema.quotes).where(eq(schema.quotes.id, quoteId)).for("update");
     if (!quote || (quote.userId && quote.userId !== userId)) throw new CheckoutError("We couldn't find that quote.", "NOT_FOUND");
 
@@ -126,7 +132,7 @@ export type ConfirmOutcome = "paid" | "already" | "duplicate" | "failed" | "pend
  * Idempotent: a payment that is already successful is left as it is.
  */
 export async function confirmPayment(v: VerifiedTransaction, actor: Actor): Promise<{ outcome: ConfirmOutcome; orderId?: string | null }> {
-  return db.transaction(async (tx) => {
+  return runTx(async (tx) => {
     const [payment] = await tx.select().from(schema.payments).where(eq(schema.payments.reference, v.reference)).for("update");
     if (!payment) {
       logger.warn({ reference: v.reference }, "payment reference not found");
