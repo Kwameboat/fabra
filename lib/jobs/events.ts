@@ -4,6 +4,7 @@ import type { OrderStatus } from "@/lib/orders/state-machine";
 export interface JobEvents {
   "order/status.changed": { orderId: string; to: OrderStatus };
   "order/balance.raised": { orderId: string; amountMinor: number; reason: string };
+  "order/refund.issued": { orderId: string; amountMinor: number; toCredit: boolean };
 }
 
 export type JobName = keyof JobEvents;

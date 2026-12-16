@@ -45,7 +45,7 @@ export async function payForQuote(_prev: CheckoutState, formData: FormData): Pro
 
   let target: string;
   try {
-    const result = await startCheckout(user.id, quoteId.data, delivery);
+    const result = await startCheckout(user.id, quoteId.data, delivery, { useCredit: formData.get("useCredit") === "on" });
     if (!result.payment) {
       target = `/orders/${result.orderId}`;
     } else {

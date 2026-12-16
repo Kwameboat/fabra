@@ -2,7 +2,7 @@ import "server-only";
 import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/whatsapp";
 import { inngest } from "@/lib/jobs/client";
 import type { JobEvents } from "@/lib/jobs/events";
-import { queueBalanceUpdate, queueStatusUpdate } from "@/lib/jobs/handlers";
+import { queueBalanceUpdate, queueRefundUpdate, queueStatusUpdate } from "@/lib/jobs/handlers";
 import { refreshFxHourly, sweepQuotes } from "@/lib/jobs/sweeps";
 
 const RETRIES = 5;
@@ -36,6 +36,7 @@ export function functions() {
   return [
     notifier("notify-order-status", "order/status.changed", queueStatusUpdate),
     notifier("notify-balance-due", "order/balance.raised", queueBalanceUpdate),
+    notifier("notify-refund-issued", "order/refund.issued", queueRefundUpdate),
     client.createFunction({ id: "sweep-quotes", retries: 2, triggers: [{ cron: "*/15 * * * *" }] }, async ({ step }) => step.run("sweep", () => sweepQuotes())),
     client.createFunction({ id: "refresh-fx", retries: 2, triggers: [{ cron: "0 * * * *" }] }, async ({ step }) => step.run("refresh", () => refreshFxHourly())),
   ];

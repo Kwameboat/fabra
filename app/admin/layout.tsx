@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/config", label: "Pricing & FX" },
   { href: "/admin/config/prohibited", label: "Prohibited items" },
   { href: "/admin/config/pickups", label: "Pickup points" },
+  { href: "/admin/reports", label: "Reports" },
   { href: "/admin/audit", label: "Audit log" },
 ];
 

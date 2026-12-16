@@ -7,6 +7,8 @@ import { pickupInput, prohibitedInput, saveProhibited, savePickup, setFxOverride
 import { addOrderNote, addQcPhoto, AdminError, bulkTransition, recordPurchase, setBalanceDue, setItemStatus, setOrderPartner } from "@/lib/admin/orders";
 import { addOrderToBatch, createBatch, markBatchArrived, markBatchShipped, recordMeasurement, removeOrderFromBatch } from "@/lib/admin/shipments";
 import { requireStaff } from "@/lib/auth/session";
+import { adjustCredit, CreditError } from "@/lib/credits/service";
+import { issueRefund, RefundError } from "@/lib/payments/refunds";
 import { ORDER_STATUSES } from "@/lib/db/schema";
 import { FX_PAIRS } from "@/lib/fx/types";
 import { ImageError } from "@/lib/images/sanitize";
@@ -31,7 +33,7 @@ async function run(fn: (userId: string, role: string) => Promise<string | void>,
     for (const p of paths) revalidatePath(p, "layout");
     return { ok };
   } catch (err) {
-    if (err instanceof AdminError || err instanceof TransitionError || err instanceof ImageError || err instanceof z.ZodError) {
+    if (err instanceof AdminError || err instanceof TransitionError || err instanceof ImageError || err instanceof RefundError || err instanceof CreditError || err instanceof z.ZodError) {
       return { error: err instanceof z.ZodError ? (err.issues[0]?.message ?? "Check the form") : err.message };
     }
     logger.error({ err: (err as Error).message }, "admin action failed");
@@ -182,4 +184,41 @@ export async function pickupAction(_p: ActionState, fd: FormData): Promise<Actio
 
 export async function roleAction(_p: ActionState, fd: FormData): Promise<ActionState> {
   return run((userId, role) => setUserRole(uuid.parse(fd.get("userId")), z.enum(["customer", "staff", "admin"]).parse(fd.get("role")), { id: userId, role }).then(() => "Role updated"));
+}
+
+function parseCedis(raw: string): number {
+  try {
+    return parseMajor(raw.replace(/^-/, ""));
+  } catch {
+    throw new AdminError("Enter the amount in cedis, e.g. 45.00");
+  }
+}
+
+/** Refunds and credit changes move money: admins only. */
+export async function refundAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId, role) => {
+    if (role !== "admin") throw new AdminError("Only admins can issue refunds.");
+    const res = await issueRefund(
+      {
+        orderId: uuid.parse(fd.get("orderId")),
+        paymentId: uuid.parse(fd.get("paymentId")),
+        amountMinor: parseCedis(f(fd, "amount")),
+        reason: f(fd, "reason"),
+        outcome: z.enum(["cancel", "partial", "none"]).parse(fd.get("outcome")),
+        method: z.enum(["original", "credit"]).parse(fd.get("method")),
+      },
+      userId,
+    );
+    return res.status === "processed" ? "Refund done" : "Refund sent to Paystack (pending)";
+  });
+}
+
+export async function creditAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId, role) => {
+    if (role !== "admin") throw new AdminError("Only admins can change store credit.");
+    const raw = f(fd, "amount").trim();
+    const minor = parseCedis(raw) * (raw.startsWith("-") ? -1 : 1);
+    await adjustCredit(uuid.parse(fd.get("userId")), minor, f(fd, "reason"), userId);
+    return "Credit updated";
+  });
 }

@@ -9,14 +9,15 @@ import { requireStaff } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { orderNumberLabel } from "@/lib/payments/reference";
 import { formatPhone } from "@/lib/phone";
-import { roleAction } from "../../actions";
+import { creditAction, roleAction } from "../../actions";
+import { creditBalance, creditHistory } from "@/lib/credits/service";
 
 export const metadata = { title: "Customer" };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [me, data] = await Promise.all([requireStaff(), getCustomer(id)]);
+  const [me, data, credit, creditRows] = await Promise.all([requireStaff(), getCustomer(id), creditBalance(id), creditHistory(id)]);
   if (!data) notFound();
   const { user, orders, addresses } = data;
   return (
@@ -49,6 +50,22 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           ))}
         </Card>
       </div>
+      <Card className="space-y-2 text-sm">
+        <CardTitle>Store credit: {formatMoney(credit)}</CardTitle>
+        {creditRows.slice(0, 10).map((c) => (
+          <p key={c.id}>
+            {c.amountMinor > 0 ? "+" : "−"}
+            {formatMoney(Math.abs(c.amountMinor))} · {c.reason} · {c.createdAt.toLocaleDateString("en-GB")}
+          </p>
+        ))}
+        {me.role === "admin" && !user.deletedAt ? (
+          <ActionForm action={creditAction} submit="Adjust credit" inline variant="outline">
+            <input type="hidden" name="userId" value={user.id} />
+            <input name="amount" placeholder="GH₵ (e.g. 20 or -5)" aria-label="Credit amount" className={field} />
+            <input name="reason" placeholder="Reason" aria-label="Credit reason" className={field} />
+          </ActionForm>
+        ) : null}
+      </Card>
       <h2 className="text-lg font-semibold">Orders</h2>
       <Table>
         <thead>

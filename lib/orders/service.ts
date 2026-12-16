@@ -1,11 +1,12 @@
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { loadPricingConfig } from "@/lib/config/pricing";
+import { addCredit, lockCredits } from "@/lib/credits/service";
 import { db, schema } from "@/lib/db";
 import { afterCommit, runTx } from "@/lib/db/tx";
 import { publish } from "@/lib/jobs";
 import { logger } from "@/lib/logger";
-import { paymentReference } from "@/lib/payments/reference";
+import { orderNumberLabel, paymentReference } from "@/lib/payments/reference";
 import type { VerifiedTransaction } from "@/lib/payments/types";
 import { checkoutTotals } from "@/lib/pricing/delivery";
 import { isQuoteExpired } from "@/lib/quotes/time";
@@ -61,6 +62,8 @@ export interface StartCheckoutResult {
   orderNumber: number;
   /** Set when a new payment attempt was created; absent when the order is already paid. */
   payment?: { reference: string; amountMinor: number };
+  /** Store credit that will be used when this payment is confirmed. */
+  creditAppliedMinor?: number;
 }
 
 /**
@@ -68,7 +71,7 @@ export interface StartCheckoutResult {
  * Re-running for the same quote reuses its order (one order per quote) with a fresh reference.
  * Anonymous quotes are claimed by the signed-in customer here.
  */
-export async function startCheckout(userId: string, quoteId: string, delivery: DeliveryChoice): Promise<StartCheckoutResult> {
+export async function startCheckout(userId: string, quoteId: string, delivery: DeliveryChoice, opts: { useCredit?: boolean } = {}): Promise<StartCheckoutResult> {
   const config = await loadPricingConfig();
   return runTx(async (tx) => {
     const [quote] = await tx.select().from(schema.quotes).where(eq(schema.quotes.id, quoteId)).for("update");
@@ -120,9 +123,44 @@ export async function startCheckout(userId: string, quoteId: string, delivery: D
     }
 
     const reference = paymentReference(order.number);
-    await tx.insert(schema.payments).values({ orderId: order.id, kind: "initial", reference, amountMinor: order.totalMinor, currency: order.currency });
-    return { orderId: order.id, orderNumber: order.number, payment: { reference, amountMinor: order.totalMinor } };
+    // Store credit: reserved now, taken when the payment is confirmed (re-checked then).
+    const credit = opts.useCredit ? Math.min(await lockCredits(tx, userId), order.totalMinor) : 0;
+    if (credit > 0 && credit === order.totalMinor) {
+      // Fully paid with credit: no Paystack payment at all.
+      const [payment] = await tx
+        .insert(schema.payments)
+        .values({ orderId: order.id, kind: "initial", reference, amountMinor: credit, currency: order.currency, status: "success", channel: "credit", paidAt: new Date(), raw: { creditAppliedMinor: credit } })
+        .returning();
+      await addCredit(tx, { userId, amountMinor: -credit, reason: `Paid order ${orderNumberLabel(order.number)}`, orderId: order.id });
+      await markPaid(tx, order, payment!, { type: "customer", id: userId }, new Date(), 0);
+      return { orderId: order.id, orderNumber: order.number, creditAppliedMinor: credit };
+    }
+    const amountMinor = order.totalMinor - credit;
+    await tx.insert(schema.payments).values({ orderId: order.id, kind: "initial", reference, amountMinor, currency: order.currency, raw: credit ? { creditAppliedMinor: credit } : null });
+    return { orderId: order.id, orderNumber: order.number, payment: { reference, amountMinor }, creditAppliedMinor: credit };
   });
+}
+
+/**
+ * Moves an order to PAID: any shortfall (an older, smaller payment attempt, or credit that was no
+ * longer available) becomes balance due; the quote is converted and bought items leave the cart.
+ */
+async function markPaid(tx: Tx, order: Order, payment: typeof schema.payments.$inferSelect, actor: Actor, paidAt: Date, creditUsed: number) {
+  const shortfall = Math.max(0, order.totalMinor - payment.amountMinor - creditUsed);
+  await applyTransition(tx, order, "PAID", actor, `Payment ${payment.reference} confirmed${creditUsed ? ` (${(creditUsed / 100).toFixed(2)} GHS store credit used)` : ""}`, { paidAt, balanceDueMinor: order.balanceDueMinor + shortfall });
+  await tx.update(schema.quotes).set({ status: "converted" }).where(eq(schema.quotes.id, order.quoteId));
+  const items = await tx
+    .select({ platform: schema.quoteItems.platform, productId: schema.quoteItems.productId, skuId: schema.quoteItems.skuId })
+    .from(schema.quoteItems)
+    .where(eq(schema.quoteItems.quoteId, order.quoteId));
+  if (items.length) {
+    await tx.delete(schema.cartItems).where(
+      and(
+        eq(schema.cartItems.userId, order.userId),
+        inArray(sql`(${schema.cartItems.platform}::text || ':' || ${schema.cartItems.productId} || ':' || coalesce(${schema.cartItems.skuId}, ''))`, items.map((i) => `${i.platform}:${i.productId}:${i.skuId ?? ""}`)),
+      ),
+    );
+  }
 }
 
 export type ConfirmOutcome = "paid" | "already" | "duplicate" | "failed" | "pending" | "mismatch" | "unknown";
@@ -172,27 +210,21 @@ export async function confirmPayment(v: VerifiedTransaction, actor: Actor): Prom
       // Paid twice (e.g. two tabs) or after cancellation: keep the money on record for a refund.
       await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: actor.type, actorId: actor.id ?? null, note: `Extra payment ${payment.reference} received; refund it` });
       logger.warn({ orderId, reference: payment.reference }, "duplicate payment on order");
+      // No credit was taken for it, so none of it can be refunded as credit.
+      if ((raw as { creditAppliedMinor?: number }).creditAppliedMinor) await tx.update(schema.payments).set({ raw: { ...raw, creditAppliedMinor: 0 } }).where(eq(schema.payments.id, payment.id));
       return { outcome: "duplicate" as const, orderId };
     }
 
-    // An older attempt can be for less than the current total if the delivery choice changed.
-    const shortfall = Math.max(0, order.totalMinor - payment.amountMinor);
-    await applyTransition(tx, order, "PAID", actor, `Payment ${payment.reference} confirmed`, { paidAt: v.paidAt ?? new Date(), balanceDueMinor: order.balanceDueMinor + shortfall });
-    await tx.update(schema.quotes).set({ status: "converted" }).where(eq(schema.quotes.id, order.quoteId));
-
-    // Bought items leave the cart.
-    const items = await tx
-      .select({ platform: schema.quoteItems.platform, productId: schema.quoteItems.productId, skuId: schema.quoteItems.skuId })
-      .from(schema.quoteItems)
-      .where(eq(schema.quoteItems.quoteId, order.quoteId));
-    if (items.length) {
-      await tx.delete(schema.cartItems).where(
-        and(
-          eq(schema.cartItems.userId, order.userId),
-          inArray(sql`(${schema.cartItems.platform}::text || ':' || ${schema.cartItems.productId} || ':' || coalesce(${schema.cartItems.skuId}, ''))`, items.map((i) => `${i.platform}:${i.productId}:${i.skuId ?? ""}`)),
-        ),
-      );
+    // Store credit reserved at checkout is taken now (only as much as is still available).
+    const reserved = (payment.raw as { creditAppliedMinor?: number } | null)?.creditAppliedMinor ?? 0;
+    let creditUsed = 0;
+    if (reserved > 0) {
+      creditUsed = Math.min(reserved, await lockCredits(tx, order.userId));
+      if (creditUsed > 0) await addCredit(tx, { userId: order.userId, amountMinor: -creditUsed, reason: `Paid order ${orderNumberLabel(order.number)}`, orderId: order.id });
+      // Refunds and reports read the credit actually used from the payment.
+      if (creditUsed !== reserved) await tx.update(schema.payments).set({ raw: { ...raw, creditAppliedMinor: creditUsed } }).where(eq(schema.payments.id, payment.id));
     }
+    await markPaid(tx, order, payment, actor, v.paidAt ?? new Date(), creditUsed);
     return { outcome: "paid" as const, orderId };
   });
 }

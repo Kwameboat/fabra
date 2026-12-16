@@ -40,7 +40,7 @@ export default async function PaymentCallbackPage({ searchParams }: Props) {
     outcome = "failed";
   }
 
-  if (outcome === "paid" || outcome === "already" || outcome === "duplicate") redirect(`/orders/${order.id}?paid=1`);
+  if (outcome === "paid" || outcome === "already" || outcome === "duplicate") redirect(`/orders/${order.id}${payment.kind === "initial" ? "?paid=1" : ""}`);
 
   return (
     <section className="space-y-4">
@@ -51,7 +51,7 @@ export default async function PaymentCallbackPage({ searchParams }: Props) {
           : "No money was taken. You can try again, or use a different number or card."}
       </p>
       <div className="flex gap-4">
-        <Link href={`/checkout/${order.quoteId}`} className="font-medium underline">
+        <Link href={payment.kind === "balance" ? `/orders/${order.id}` : `/checkout/${order.quoteId}`} className="font-medium underline">
           Try again
         </Link>
         <Link href={`/orders/${order.id}`} className="underline">

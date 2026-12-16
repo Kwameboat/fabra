@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { lockCredits } from "@/lib/credits/service";
 import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { TERMINAL } from "@/lib/orders/state-machine";
@@ -35,7 +36,8 @@ export async function exportUserData(userId: string) {
         .from(schema.messages)
         .where(and(inArray(schema.messages.conversationId, conversations.map((c) => c.id)), inArray(schema.messages.role, ["user", "assistant"])))
     : [];
-  return { exportedAt: new Date().toISOString(), profile: user, addresses, cart, quoteRequests, quotes, orders, orderEvents: events, payments, notifications, assistantConversations: conversations, assistantMessages: chatMessages.filter((m) => m.content) };
+  const credits = await db.select({ amountMinor: schema.credits.amountMinor, reason: schema.credits.reason, orderId: schema.credits.orderId, createdAt: schema.credits.createdAt }).from(schema.credits).where(eq(schema.credits.userId, userId));
+  return { exportedAt: new Date().toISOString(), profile: user, addresses, cart, quoteRequests, quotes, orders, orderEvents: events, payments, storeCredit: credits, notifications, assistantConversations: conversations, assistantMessages: chatMessages.filter((m) => m.content) };
 }
 
 export class AccountError extends Error {
@@ -61,6 +63,8 @@ export async function deleteAccount(userId: string): Promise<void> {
       .where(and(eq(schema.orders.userId, userId), notInArray(schema.orders.status, [...OPEN])))
       .limit(1);
     if (open.length) throw new AccountError("You have orders in progress. You can delete your account once they're delivered or refunded.");
+    // Store credit is money we owe: it has to be refunded (by staff) before the account goes.
+    if ((await lockCredits(tx, userId)) > 0) throw new AccountError("You still have FaBra store credit. Please contact us to get it refunded before deleting your account.");
 
     const unpaid = await tx
       .update(schema.orders)

@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { isQuoteExpired } from "@/lib/quotes/time";
 import { CheckoutForm } from "./checkout-form";
+import { creditBalance } from "@/lib/credits/service";
 
 export const metadata = { title: "Checkout", robots: { index: false } };
 
@@ -39,11 +40,12 @@ export default async function CheckoutPage({ params }: Props) {
     );
   }
 
-  const [config, addresses, pickups, itemCount] = await Promise.all([
+  const [config, addresses, pickups, itemCount, creditMinor] = await Promise.all([
     loadPricingConfig(),
     listAddresses(user.id),
     db.select().from(schema.pickupLocations).where(and(eq(schema.pickupLocations.active, true))),
     db.$count(schema.quoteItems, eq(schema.quoteItems.quoteId, quoteId)),
+    creditBalance(user.id),
   ]);
 
   return (
@@ -72,6 +74,7 @@ export default async function CheckoutPage({ params }: Props) {
         pickups={pickups.map((p) => ({ id: p.id, name: p.name, detail: `${p.address}, ${p.city}${p.hours ? ` · ${p.hours}` : ""}` }))}
         addresses={addresses.map((a) => ({ id: a.id, region: a.region, text: [a.label, a.area, a.city, a.region].filter(Boolean).join(", "), isDefault: a.isDefault }))}
         defaultPhone={formatPhone(user.phone)}
+        creditMinor={Math.max(0, creditMinor)}
       />
     </section>
   );

@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { getOrderForUser } from "@/lib/orders/queries";
 import { orderNumberLabel } from "@/lib/payments/reference";
+import { PayBalanceButton } from "./pay-balance";
 
 export const metadata = { title: "Order", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const user = await requireUser(`/orders/${id}`);
   const data = await getOrderForUser(user.id, id);
   if (!data) notFound();
-  const { order, items, events, payments, pickup, address, qcPhotos } = data;
+  const { order, items, events, payments, pickup, address, qcPhotos, refunds } = data;
   const justPaid = (await searchParams).paid === "1" && order.status === "PAID";
 
   return (
@@ -62,7 +63,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
       {order.balanceDueMinor > 0 ? (
         <Card className="border-amber-300 bg-amber-50">
           <p className="font-medium">Balance due: {formatMoney(order.balanceDueMinor)}</p>
-          <p className="text-sm">We&apos;ll send you a payment link. Your order is handed over once the balance is paid.</p>
+          <p className="mb-3 text-sm">Your order is handed over once the balance is paid.</p>
+          {!["REFUND_PENDING", "REFUNDED", "CANCELLED"].includes(order.status) ? <PayBalanceButton orderId={order.id} label={`Pay balance ${formatMoney(order.balanceDueMinor)}`} /> : null}
         </Card>
       ) : null}
 
@@ -138,6 +140,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <a href={`/receipts/${encodeURIComponent(p.reference)}`} className="underline" target="_blank" rel="noopener">
                 Receipt (PDF)
               </a>
+            </p>
+          ))}
+        {refunds
+          .filter((r) => r.status !== "failed")
+          .map((r) => (
+            <p key={r.id} className="text-muted-foreground" data-testid="refund-line">
+              Refund {formatMoney(r.amountMinor)} {r.toCredit ? "as FaBra credit" : "to your MoMo or card"} · {r.status === "processed" ? "done" : "in progress"}
             </p>
           ))}
         <Link href={`/quotes/${order.quoteId}`} className="underline">

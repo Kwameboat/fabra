@@ -6,6 +6,7 @@ import { db, schema } from "@/lib/db";
 import { afterCommit, runTx } from "@/lib/db/tx";
 import { sanitizeImage } from "@/lib/images/sanitize";
 import { publish } from "@/lib/jobs";
+import { refundablePayments } from "@/lib/payments/refunds";
 import { applyTransition, type Actor, type Order } from "@/lib/orders/service";
 import { TransitionError, type OrderStatus } from "@/lib/orders/state-machine";
 import { getPartner, type PartnerName } from "@/lib/partners";
@@ -83,7 +84,7 @@ export async function getAdminOrder(id: string) {
     .innerJoin(schema.quotes, eq(schema.quotes.id, schema.orders.quoteId))
     .where(eq(schema.orders.id, id));
   if (!row) return null;
-  const [items, purchases, events, payments, photos, shipment, address, pickup, notifications] = await Promise.all([
+  const [items, purchases, events, payments, photos, shipment, address, pickup, notifications, refunds] = await Promise.all([
     db
       .select({ item: schema.orderItems, quoteItem: schema.quoteItems })
       .from(schema.orderItems)
@@ -106,6 +107,7 @@ export async function getAdminOrder(id: string) {
       .from(schema.notifications)
       .where(eq(schema.notifications.orderId, id))
       .orderBy(desc(schema.notifications.createdAt)),
+    db.select().from(schema.refunds).where(eq(schema.refunds.orderId, id)).orderBy(asc(schema.refunds.createdAt)),
   ]);
   const storage = getStorage();
   const photoViews = await Promise.all(photos.map(async (p) => ({ ...p, url: await storage.signedUrl("qc-photos", p.storagePath, 3600) })));
@@ -126,6 +128,8 @@ export async function getAdminOrder(id: string) {
     address: address[0] ?? null,
     pickup: pickup[0] ?? null,
     notifications,
+    refunds,
+    refundable: await refundablePayments(id),
   };
 }
 

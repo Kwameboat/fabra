@@ -4,6 +4,7 @@ import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { confirmPayment } from "@/lib/orders/service";
 import { getPaymentProvider, webhookSecret } from "./index";
+import { handleRefundEvent } from "./refunds";
 import { verifyPaystackSignature } from "./signature";
 import { paystackEventSchema } from "./types";
 
@@ -32,7 +33,12 @@ export async function handlePaystackWebhook(rawBody: string, signature: string |
   } catch {
     return { status: 400, body: { ok: false, error: "invalid payload" } };
   }
-  const eventId = `${event.event}:${event.data.id ?? event.data.reference ?? "none"}`;
+  const isRefund = event.event.startsWith("refund.");
+  const d = event.data as Record<string, unknown>;
+  // Refund events have no id: key them by transaction, amount and refund reference.
+  const eventId = isRefund
+    ? `${event.event}:${String(d.transaction_reference ?? "none")}:${String(d.amount ?? "")}:${String(d.refund_reference ?? "")}`
+    : `${event.event}:${event.data.id ?? event.data.reference ?? "none"}`;
 
   await db.insert(schema.webhookEvents).values({ provider: "paystack", eventId, payload: event }).onConflictDoNothing();
   const [row] = await db
@@ -46,6 +52,8 @@ export async function handlePaystackWebhook(rawBody: string, signature: string |
     if (CHARGE_EVENTS.has(event.event) && event.data.reference) {
       const verified = await getPaymentProvider().verify(event.data.reference);
       result = (await confirmPayment(verified, { type: "webhook", id: eventId })).outcome;
+    } else if (isRefund) {
+      result = await handleRefundEvent(event.event, d);
     }
     await db
       .update(schema.webhookEvents)

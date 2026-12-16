@@ -43,7 +43,7 @@ export const paystackEventSchema = z.object({
       id: z.union([z.number(), z.string()]).optional(),
       reference: z.string().optional(),
       status: z.string().optional(),
-      amount: z.number().optional(),
+      amount: z.union([z.number(), z.string()]).optional(),
       currency: z.string().optional(),
     })
     .passthrough(),

@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { nextStatuses, STATUS_LABELS } from "@/lib/orders/state-machine";
 import { PARTNERS } from "@/lib/partners";
 import { formatPhone } from "@/lib/phone";
-import { balanceAction, itemStatusAction, noteAction, orderStatusAction, partnerAction, purchaseAction, qcPhotoAction } from "../../actions";
+import { balanceAction, refundAction, itemStatusAction, noteAction, orderStatusAction, partnerAction, purchaseAction, qcPhotoAction } from "../../actions";
 
 export const metadata = { title: "Order" };
 
@@ -23,7 +23,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const data = await getAdminOrder(id);
   if (!data) notFound();
-  const { order, customer, quote, items, events, payments, photos, shipment, address, pickup, lines, label, notifications } = data;
+  const { order, customer, quote, items, events, payments, photos, shipment, address, pickup, lines, label, notifications, refunds, refundable } = data;
   const next = nextStatuses(order.status, { previousStatus: order.previousStatus, balanceDueMinor: order.balanceDueMinor });
   const spentFen = items.flatMap((i) => i.purchases).reduce((s, p) => s + p.actualCostMinor, 0);
   const quotedFen = items.reduce((s, i) => s + i.quoteItem.lineTotalMinor, 0);
@@ -243,6 +243,46 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <input name="amount" inputMode="decimal" placeholder="Amount in GH₵ (0 to clear)" aria-label="Balance amount" className={`${field} w-full`} />
               <input name="reason" placeholder="Reason, e.g. seller raised the price" aria-label="Balance reason" className={`${field} w-full`} />
             </ActionForm>
+          </Card>
+
+          <Card className="space-y-2 text-sm">
+            <CardTitle>Refunds</CardTitle>
+            {refunds.length === 0 ? <p className="text-muted-foreground">No refunds.</p> : null}
+            {refunds.map((r) => {
+              const raw = (r.raw ?? {}) as { outcome?: string; method?: string; error?: string };
+              return (
+                <p key={r.id} data-testid="admin-refund">
+                  {formatMoney(r.amountMinor)} · {raw.method === "credit" ? "store credit" : "to MoMo/card"} · <strong>{r.status}</strong> · {r.reason}
+                  {raw.error ? <span className="block text-xs text-destructive">{raw.error}</span> : null}
+                </p>
+              );
+            })}
+            {refundable.some((r) => r.maxMinor > 0) ? (
+              <ActionForm action={refundAction} submit="Issue refund" variant="destructive">
+                <input type="hidden" name="orderId" value={order.id} />
+                <select name="paymentId" aria-label="Payment to refund" className={`${field} w-full`}>
+                  {refundable
+                    .filter((r) => r.maxMinor > 0)
+                    .map((r) => (
+                      <option key={r.payment.id} value={r.payment.id}>
+                        {r.payment.reference} · up to {formatMoney(r.maxMinor)}
+                        {r.maxToOriginalMinor < r.maxMinor ? ` (${formatMoney(r.maxToOriginalMinor)} to card/MoMo)` : ""}
+                      </option>
+                    ))}
+                </select>
+                <input name="amount" inputMode="decimal" placeholder="Amount in GH₵" aria-label="Refund amount" className={`${field} w-full`} />
+                <input name="reason" placeholder="Reason, e.g. out of stock" aria-label="Refund reason" className={`${field} w-full`} />
+                <select name="outcome" aria-label="What happens to the order" defaultValue="partial" className={`${field} w-full`}>
+                  <option value="cancel">Cancel the order (full refund)</option>
+                  <option value="partial">Partial refund, order continues</option>
+                  <option value="none">Money only, no status change</option>
+                </select>
+                <select name="method" aria-label="Refund to" defaultValue="original" className={`${field} w-full`}>
+                  <option value="original">Back to MoMo / card (Paystack)</option>
+                  <option value="credit">As FaBra store credit</option>
+                </select>
+              </ActionForm>
+            ) : null}
           </Card>
 
           <Card className="space-y-2 text-sm">

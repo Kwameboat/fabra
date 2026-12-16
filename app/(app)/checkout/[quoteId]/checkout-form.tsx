@@ -17,15 +17,18 @@ interface Props {
   pickups: { id: string; name: string; detail: string }[];
   addresses: { id: string; region: string; text: string; isDefault: boolean }[];
   defaultPhone: string;
+  /** Customer's store credit balance (pesewas). */
+  creditMinor: number;
 }
 
 const option = "flex min-h-11 items-start gap-3 rounded-md border bg-white p-3";
 
-export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, addresses, defaultPhone }: Props) {
+export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, addresses, defaultPhone, creditMinor }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(payForQuote, {});
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
   const [addressId, setAddressId] = useState(addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? "new");
   const [newRegion, setNewRegion] = useState("");
+  const [useCredit, setUseCredit] = useState(creditMinor > 0);
 
   const region = addressId === "new" ? newRegion : (addresses.find((a) => a.id === addressId)?.region ?? "");
   const totals =
@@ -80,6 +83,15 @@ export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, add
         </fieldset>
       )}
 
+      {creditMinor > 0 ? (
+        <label className={option}>
+          <input type="checkbox" name="useCredit" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} className="mt-1 size-5 accent-ink" />
+          <span>
+            <span className="font-medium">Use my FaBra credit</span> <span className="text-sm text-muted-foreground">· {formatMoney(creditMinor)} available</span>
+          </span>
+        </label>
+      ) : null}
+
       <Card>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between">
@@ -92,10 +104,16 @@ export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, add
               <dd className="tabular-nums">{region ? formatMoney(totals.totalMinor - totals.quoteTotalMinor) : "choose a region"}</dd>
             </div>
           ) : null}
+          {useCredit && creditMinor > 0 ? (
+            <div className="flex justify-between">
+              <dt>Store credit</dt>
+              <dd className="tabular-nums">−{formatMoney(Math.min(creditMinor, totals.totalMinor))}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between pt-2 text-lg font-bold">
             <dt>Total to pay</dt>
             <dd className="tabular-nums" data-testid="checkout-total">
-              {formatMoney(totals.totalMinor)}
+              {formatMoney(useCredit ? Math.max(0, totals.totalMinor - creditMinor) : totals.totalMinor)}
             </dd>
           </div>
         </dl>
@@ -103,7 +121,7 @@ export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, add
 
       {state.error ? <p className="text-sm font-medium text-destructive">{state.error}</p> : null}
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Opening payment…" : "Pay with MoMo or card"}
+        {pending ? "Opening payment…" : useCredit && creditMinor >= totals.totalMinor ? "Pay with my credit" : "Pay with MoMo or card"}
       </Button>
       <p className="text-center text-xs text-muted-foreground">Payments are processed securely by Paystack. We never see your PIN or card number.</p>
     </form>

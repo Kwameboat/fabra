@@ -4,11 +4,12 @@ import { logger } from "@/lib/logger";
 import { deliverWhatsApp, markNotificationFailed } from "@/lib/notifications/whatsapp";
 import { inngest } from "./client";
 import type { JobEvents, JobName } from "./events";
-import { queueBalanceUpdate, queueStatusUpdate } from "./handlers";
+import { queueBalanceUpdate, queueRefundUpdate, queueStatusUpdate } from "./handlers";
 
 const INLINE: { [N in JobName]: (data: JobEvents[N]) => Promise<string | null> } = {
   "order/status.changed": queueStatusUpdate,
   "order/balance.raised": queueBalanceUpdate,
+  "order/refund.issued": queueRefundUpdate,
 };
 
 /**

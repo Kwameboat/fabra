@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { listAddresses } from "@/lib/addresses/service";
 import { requireUser } from "@/lib/auth/session";
+import { creditBalance } from "@/lib/credits/service";
+import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { makeDefaultAddress, setWhatsAppOptIn, signOut } from "./actions";
 import { AddAddressForm, DeleteAccountForm, RemoveAddressButton } from "./forms";
@@ -11,13 +13,18 @@ export const metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
   const user = await requireUser("/profile");
-  const addresses = await listAddresses(user.id);
+  const [addresses, credit] = await Promise.all([listAddresses(user.id), creditBalance(user.id)]);
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-bold">Profile</h1>
       <Card className="space-y-1">
         <p className="text-sm text-muted-foreground">Signed in as</p>
         <p className="text-lg font-semibold">{formatPhone(user.phone)}</p>
+        {credit > 0 ? (
+          <p className="text-sm" data-testid="credit-balance">
+            FaBra credit: <strong>{formatMoney(credit)}</strong> (used automatically at checkout if you choose)
+          </p>
+        ) : null}
         <div className="flex gap-4 text-sm">
           <Link href="/orders" className="underline">
             My orders

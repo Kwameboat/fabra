@@ -85,3 +85,15 @@ export async function balanceDueMessage(orderId: string, amountMinor: number, re
     buttonUrlSuffix: `orders/${orderId}`,
   };
 }
+
+export async function refundIssuedMessage(orderId: string, amountMinor: number, toCredit: boolean): Promise<QueueInput<"refund_issued"> | null> {
+  const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
+  if (!order || amountMinor <= 0) return null;
+  return {
+    userId: order.userId,
+    orderId,
+    template: "refund_issued",
+    params: { amount: `${formatMoney(amountMinor)}${toCredit ? " as FaBra credit" : ""}`, order: orderNumberLabel(order.number) },
+    buttonUrlSuffix: `orders/${orderId}`,
+  };
+}
