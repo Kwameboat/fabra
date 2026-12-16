@@ -19,6 +19,14 @@ export const pricingConfigSchema = z.object({
   default_cbm_per_kg: z.number().positive(),
   /** Door delivery inside Ghana, by region (GHS minor). `default` covers regions not listed. */
   delivery_fee_minor_by_region: z.object({ default: z.number().int().nonnegative() }).catchall(z.number().int().nonnegative()),
+  /** Shipping estimator (§4.7). Optional so older databases keep working; defaults in lib/shipping/service. */
+  estimator: z
+    .object({
+      spread_bps: z.number().int().min(0).max(5000),
+      fcl_suggest_cbm: z.number().positive(),
+      insurance_bps: z.number().int().nonnegative().max(10_000),
+    })
+    .optional(),
 });
 export type PricingConfig = z.infer<typeof pricingConfigSchema>;
 

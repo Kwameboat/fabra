@@ -1,0 +1,95 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { AdminError } from "@/lib/admin/orders";
+import { deletePreset, dutyInput, importRateCards, presetInput, saveDuty, savePreset, saveRateCard } from "@/lib/admin/shipping";
+import { requireStaff } from "@/lib/auth/session";
+import { logger } from "@/lib/logger";
+import { parseMajor } from "@/lib/money";
+import { LEAD_STATUSES, LeadError, sendLeadQuote, updateLead } from "@/lib/shipping/leads";
+import { parseRateCsv, RATE_CSV_HEADERS, RateCardError, rateCardFromRecord } from "@/lib/shipping/rate-csv";
+
+export interface ActionState {
+  ok?: string;
+  error?: string;
+}
+
+const uuid = z.string().uuid();
+const f = (fd: FormData, k: string) => String(fd.get(k) ?? "");
+
+async function run(fn: (userId: string) => Promise<string | void>): Promise<ActionState> {
+  const user = await requireStaff();
+  try {
+    const ok = (await fn(user.id)) ?? "Saved";
+    revalidatePath("/admin", "layout");
+    return { ok };
+  } catch (err) {
+    if (err instanceof z.ZodError) return { error: err.issues[0]?.message ?? "Check the form" };
+    if (err instanceof AdminError || err instanceof LeadError || err instanceof RateCardError) return { error: err.message };
+    logger.error({ err: (err as Error).message }, "shipping admin action failed");
+    return { error: "Something went wrong. Please try again." };
+  }
+}
+
+export async function rateCardAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const rec = Object.fromEntries(RATE_CSV_HEADERS.map((h) => [h, f(fd, h)]));
+    rec.active = fd.get("active") === "on" ? "true" : "false";
+    await saveRateCard(rateCardFromRecord(rec), userId);
+    return "Rate card saved";
+  });
+}
+
+export async function importRatesAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const file = fd.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new AdminError("Choose a CSV file.");
+    if (file.size > 1_000_000) throw new AdminError("The file is too big (max 1 MB).");
+    const { cards, errors } = parseRateCsv(await file.text());
+    if (errors.length) throw new AdminError(`Nothing imported. ${errors.slice(0, 5).join(" · ")}${errors.length > 5 ? ` (+${errors.length - 5} more)` : ""}`);
+    const r = await importRateCards(cards, userId);
+    return `Imported: ${r.added} added, ${r.updated} updated`;
+  });
+}
+
+export async function presetAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const id = f(fd, "id");
+    if (fd.get("delete") === "on" && id) {
+      await deletePreset(uuid.parse(id), userId);
+      return "Preset deleted";
+    }
+    await savePreset(id ? uuid.parse(id) : null, presetInput.parse(Object.fromEntries(fd)), userId);
+  });
+}
+
+export async function dutyAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run((userId) =>
+    saveDuty(dutyInput.parse({ country: f(fd, "country"), itemCategory: f(fd, "itemCategory"), components: f(fd, "components"), notes: f(fd, "notes"), verified: fd.get("verified") === "on" }), userId),
+  );
+}
+
+export async function leadUpdateAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const assigned = f(fd, "assignedTo");
+    await updateLead(uuid.parse(fd.get("leadId")), { status: z.enum(LEAD_STATUSES).parse(fd.get("status")), assignedTo: assigned ? uuid.parse(assigned) : null });
+    return "Lead updated";
+  });
+}
+
+export async function leadQuoteAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const cedis = (k: string) => {
+      try {
+        return parseMajor(f(fd, k));
+      } catch {
+        throw new AdminError("Enter amounts in cedis, e.g. 1250.00");
+      }
+    };
+    const quoteMinor = cedis("quote");
+    const payMinor = f(fd, "pay").trim() ? cedis("pay") : quoteMinor;
+    await sendLeadQuote(uuid.parse(fd.get("leadId")), { quoteMinor, payMinor }, userId);
+    return "Quote sent on WhatsApp with a payment link";
+  });
+}

@@ -24,6 +24,7 @@ with retries. Customers who turned WhatsApp updates off in their profile get not
 | Balance raised (weighing or staff) | `balance_due` |
 | Refund paid (M7) | `refund_issued` |
 | Quote expires in 2 hours, unpaid | `quote_expiring` |
+| Staff send a firm shipping quote to a lead (M7.5) | `shipping_quote` (sent to the number the person gave on the form) |
 
 ## `otp_code` (category: Authentication)
 
@@ -169,6 +170,18 @@ We've refunded {{1}} for order {{2}}. It can take a few days to reach your accou
 Parameters: `{{1}}` = amount, `{{2}}` = order
 
 Button: **Visit website** (dynamic URL) "View order", URL `https://fabra.example/{{1}}` (the app sends the path, e.g. `orders/<id>`).
+
+## `shipping_quote` (category: Utility)
+
+Body:
+
+```text
+Hi {{1}}, here is your FaBra shipping quote for {{2}}: {{3}}. To book, pay {{4}} with MoMo or card using the button below.
+```
+
+Parameters: `{{1}}` = name, `{{2}}` = route, `{{3}}` = quote, `{{4}}` = amount
+
+Button: **Visit website** (dynamic URL) "Pay and book", URL `https://fabra.example/{{1}}` (the app sends the path, e.g. `pay/<reference>?sig=…`).
 
 ## `quote_expiring` (category: Utility)
 

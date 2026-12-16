@@ -24,3 +24,15 @@ export function verifyReceiptSignature(reference: string, sig: string | null): b
 export function receiptUrl(reference: string): string {
   return new URL(`/receipts/${encodeURIComponent(reference)}?sig=${receiptSignature(reference)}`, env().APP_URL).toString();
 }
+
+/** HMAC for other public links (e.g. lead payment pages): purpose-bound so links can't be swapped. */
+export function linkSignature(purpose: string, value: string): string {
+  return createHmac("sha256", secret()).update(`${purpose}:${value}`).digest("base64url").slice(0, 32);
+}
+
+export function verifyLinkSignature(purpose: string, value: string, sig: string | null | undefined): boolean {
+  if (!sig) return false;
+  const a = Buffer.from(linkSignature(purpose, value));
+  const b = Buffer.from(sig);
+  return a.length === b.length && timingSafeEqual(a, b);
+}

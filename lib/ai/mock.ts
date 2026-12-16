@@ -86,6 +86,13 @@ export class MockLlmClient implements LlmClient {
     const order = text.match(/\bFB-?(\d{3,})\b/i);
     if (order && has("get_order_status")) return call("get_order_status", { orderNumber: `FB-${order[1]}` });
     if (/\b(human|person|agent|complain|refund|dispute|angry|useless)\b/.test(lower) && has("create_support_ticket")) return call("create_support_ticket", { summary: text.slice(0, 300) });
+    const ship = lower.match(/(?:send|ship|shipping|move)\s+(?:(\d+)\s+)?(.+?)\s+from\s+([a-z ]+?)(?:\s+to\s+([a-z ]+?))?[?.!]*$/);
+    if (ship && has("estimate_shipping")) {
+      const item = ship[2]!.replace(/^(a|an|my|some|the)\s+/, "").trim();
+      return call("estimate_shipping", { origin: ship[3]!.trim(), destination: ship[4]?.trim(), items: [{ preset: item, quantity: Number(ship[1] ?? 1) }] });
+    }
+    const lead = text.match(/firm quote.*estimate\s+([\w-]{6,32}).*name\s+([a-z ]+?)(?:,|\s+phone|\s*$)(?:.*?phone\s+(\+?[\d ]{9,16}))?/i);
+    if (lead && has("create_shipping_lead")) return call("create_shipping_lead", { estimateId: lead[1], contactName: lead[2]!.trim(), whatsappPhone: lead[3]?.trim() });
     if (/exchange rate|rate (for|of)|cedi.*(yuan|dollar)|(yuan|dollar|usd|cny).*cedi/.test(lower) && has("get_fx_rate")) return call("get_fx_rate", { from: /dollar|usd/.test(lower) ? "USD" : "CNY", to: "GHS" });
     if (/prohibited|banned|not allowed|can i (ship|import)|restricted/.test(lower) && has("get_prohibited_items")) return call("get_prohibited_items", {});
     const find = lower.match(/(?:find|looking for|buy|search for)\s+(?:me\s+)?(?:a\s+|an\s+|some\s+)?(.+)/);

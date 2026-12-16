@@ -14,6 +14,7 @@ import { OpenRouterClient } from "../lib/ai/openrouter";
 import * as schema from "../lib/db/schema";
 import { chunkMarkdown } from "../lib/kb/chunk";
 import { parseKbFile } from "../lib/kb/files";
+import { estimatorRateCards, ITEM_PRESETS } from "./seed-shipping";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const ADMIN_PHONE = process.env.SEED_ADMIN_PHONE ?? "+233200000001";
@@ -39,6 +40,11 @@ export const PRICING_DEFAULTS: { key: string; value: unknown; description: strin
     key: "delivery_fee_minor_by_region",
     value: { default: 6000, "Greater Accra": 3000, Ashanti: 4500 },
     description: "Door delivery fee in Ghana by region (pesewas); `default` for other regions. PLACEHOLDER.",
+  },
+  {
+    key: "estimator",
+    value: { spread_bps: 1000, fcl_suggest_cbm: 15, insurance_bps: 150 },
+    description: "Shipping estimator: ± range (1000 = ±10%), CBM above which a full container is suggested, insurance as bps of declared value. PLACEHOLDER.",
   },
   { key: "default_cbm_per_kg", value: 0.005, description: "Volume estimate for sea freight when dimensions are unknown (m³ per kg). PLACEHOLDER." },
 ];
@@ -142,9 +148,12 @@ async function main() {
     if (existing.length === 0) await db.insert(schema.pickupLocations).values(loc);
   }
 
-  for (const card of PURCHASE_RATE_CARDS) {
+  for (const card of [...PURCHASE_RATE_CARDS, ...estimatorRateCards()]) {
     const existing = await db.execute(sql`select 1 from rate_cards where name = ${card.name}`);
     if (existing.length === 0) await db.insert(schema.rateCards).values(card);
+  }
+  for (const p of ITEM_PRESETS) {
+    await db.insert(schema.itemPresets).values(p).onConflictDoNothing();
   }
   for (const d of DUTY_PLACEHOLDERS) {
     await db.insert(schema.dutyConfig).values(d).onConflictDoNothing();
@@ -190,7 +199,7 @@ async function main() {
   await seedKnowledgeBase(db);
 
   console.log(`Seeded pricing config (${PRICING_DEFAULTS.length} keys, placeholders), pickup locations, admin ${ADMIN_PHONE}.`);
-  console.log("Seeded China->Ghana placeholder rate cards, duty placeholders [VERIFY] and prohibited items.");
+  console.log("Seeded placeholder rate cards (China, UAE, UK, USA, Turkey, Europe, Rest of world -> Ghana), item presets, duty placeholders [VERIFY] and prohibited items.");
   await client.end();
 }
 

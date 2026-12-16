@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { loadPricingConfig } from "@/lib/config/pricing";
 import { addCredit, lockCredits } from "@/lib/credits/service";
+import { markLeadPaid } from "@/lib/shipping/leads";
 import { db, schema } from "@/lib/db";
 import { afterCommit, runTx } from "@/lib/db/tx";
 import { publish } from "@/lib/jobs";
@@ -194,7 +195,11 @@ export async function confirmPayment(v: VerifiedTransaction, actor: Actor): Prom
       .update(schema.payments)
       .set({ status: "success", channel: v.channel, providerTransactionId: v.providerTransactionId, paidAt: v.paidAt ?? new Date(), raw, updatedAt: new Date() })
       .where(eq(schema.payments.id, payment.id));
-    if (!orderId) return { outcome: "paid" as const, orderId }; // shipping-lead payments arrive in M5
+    if (!orderId) {
+      // Shipping-lead deposit or full payment: the lead is booked.
+      if (payment.kind === "lead" && payment.leadId) await markLeadPaid(tx, payment.leadId);
+      return { outcome: "paid" as const, orderId };
+    }
 
     const [order] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).for("update");
     if (!order) return { outcome: "unknown" as const };

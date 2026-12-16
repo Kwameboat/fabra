@@ -1,11 +1,12 @@
-import { ComingSoon } from "@/components/common/coming-soon";
+import { ShipLanding } from "@/components/ship/ship-landing";
 
-export const metadata = { title: "Shipping cost calculator", description: "Estimate the cost of shipping anything from anywhere to Ghana." };
+export const metadata = {
+  title: "Shipping cost calculator to Ghana",
+  description: "Estimate the cost of shipping anything from anywhere to Ghana by air, sea or express courier. Instant price ranges, then book with one tap.",
+};
+
+export const dynamic = "force-dynamic";
 
 export default function ShipPage() {
-  return (
-    <ComingSoon title="Shipping cost calculator" milestone="M7.5">
-      Estimate air, sea and express costs from any country to Ghana, then book with one tap.
-    </ComingSoon>
-  );
+  return <ShipLanding heading="Shipping cost calculator" intro="Ship anything from anywhere to Ghana. Tell us what and where, and get a price range for air, sea and express in seconds." />;
 }

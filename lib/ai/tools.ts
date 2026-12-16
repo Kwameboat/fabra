@@ -17,6 +17,11 @@ import type { QuoteLine } from "@/lib/pricing/types";
 import { createQuote, QuoteError } from "@/lib/quotes/service";
 import { formatRemaining, isQuoteExpired } from "@/lib/quotes/time";
 import { getStorage } from "@/lib/storage";
+import { countryName } from "@/lib/shipping/countries";
+import { createLead, LeadError, leadLabel } from "@/lib/shipping/leads";
+import { GH_CITY_REGION, resolvePlace } from "@/lib/shipping/resolve";
+import { createEstimate, EstimateError, listPresets, methodSummary, routeLabel } from "@/lib/shipping/service";
+import { CARGO_TYPES, SHIPPING_METHODS } from "@/lib/shipping/types";
 import type { ToolSpec } from "./types";
 
 export interface ToolContext {
@@ -241,6 +246,119 @@ export const TOOLS = [
         sources,
         kbMatched: true,
       };
+    },
+  }),
+  define({
+    name: "estimate_shipping",
+    description:
+      "Estimate the cost of shipping goods from any country to Ghana (or elsewhere) by express, air or sea, with transit times. Works for guests. Use item presets (e.g. fridge, tv-55, laptop, phone, clothes-bag, small-box, medium-box, large-box, motorbike) or give sizes in cm and weight in kg.",
+    schema: z.object({
+      origin: z.string().min(2).max(60).describe("Country or city it ships from, e.g. 'Dubai', 'UK', 'CN'"),
+      destination: z.string().max(60).optional().describe("Country or Ghana city it goes to; default Ghana"),
+      items: z
+        .array(
+          z.object({
+            preset: z.string().max(40).optional(),
+            lengthCm: z.number().positive().optional(),
+            widthCm: z.number().positive().optional(),
+            heightCm: z.number().positive().optional(),
+            weightKg: z.number().positive().optional(),
+            quantity: z.number().int().min(1).max(500).default(1),
+          }),
+        )
+        .min(1)
+        .max(20),
+      cargoType: z.enum(CARGO_TYPES).optional(),
+      description: z.string().max(300).optional(),
+      declaredValueUsd: z.number().nonnegative().optional(),
+      doorDelivery: z.boolean().optional(),
+      methods: z.array(z.enum(SHIPPING_METHODS)).optional(),
+    }),
+    async run(args, ctx) {
+      const origin = resolvePlace(args.origin);
+      if (!origin) return { summary: `I don't recognise "${args.origin}" as a country or city. Ask which country it ships from.`, error: "UNKNOWN_ORIGIN" };
+      const dest = args.destination ? resolvePlace(args.destination) : { country: "GH" };
+      if (!dest) return { summary: `I don't recognise "${args.destination}" as a destination.`, error: "UNKNOWN_DESTINATION" };
+      const presets = await listPresets();
+      const findPreset = (q: string) => {
+        const k = q.toLowerCase().replace(/s$/, "").replace(/["”]/g, "");
+        return presets.find((p) => p.slug === k || p.name.toLowerCase().replace(/["”]/g, "") === k) ?? presets.find((p) => p.slug.includes(k) || p.name.toLowerCase().includes(k));
+      };
+      const packages = [];
+      for (const it of args.items) {
+        const p = it.preset ? findPreset(it.preset) : undefined;
+        if (p) {
+          packages.push({ preset: p.slug, lengthCm: Number(p.lengthCm), widthCm: Number(p.widthCm), heightCm: Number(p.heightCm), weightKg: Number(p.weightKg), quantity: it.quantity });
+        } else if (it.lengthCm && it.widthCm && it.heightCm && it.weightKg) {
+          packages.push({ lengthCm: it.lengthCm, widthCm: it.widthCm, heightCm: it.heightCm, weightKg: it.weightKg, quantity: it.quantity });
+        } else {
+          return {
+            summary: `I need the size (length × width × height in cm) and weight in kg${it.preset ? ` for "${it.preset}"` : ""}, or one of these common items: ${presets.map((x) => x.name).join(", ")}.`,
+            error: "MISSING_DETAILS",
+          };
+        }
+      }
+      const destCity = dest.country === "GH" && dest.city ? dest.city : undefined;
+      try {
+        const est = await createEstimate(
+          {
+            origin,
+            destination: { country: dest.country, city: destCity ?? dest.city, region: destCity ? GH_CITY_REGION[destCity.toLowerCase()] : undefined, delivery: args.doorDelivery ? "door" : "pickup" },
+            packages,
+            cargoType: args.cargoType,
+            description: args.description,
+            declaredValue: args.declaredValueUsd ? { amount: args.declaredValueUsd, currency: "USD" } : undefined,
+            methods: args.methods,
+          },
+          ctx.userId,
+        );
+        const link = appUrl(`/ship/e/${est.shareId}`);
+        const route = routeLabel(est.inputs);
+        if (est.result.noRates) {
+          return {
+            summary: `We don't have an instant price from ${countryName(origin.country)} yet. Offer create_shipping_lead (estimate ${est.shareId}) so the team sends a firm quote on WhatsApp. Estimate page: ${link}`,
+            data: { estimateId: est.shareId, noRates: true },
+            sources: [{ kind: "link", title: "Shipping estimate", url: link }],
+          };
+        }
+        return {
+          summary: [
+            `Shipping estimate, ${route} (${est.result.actualKg} kg, ${est.result.totalCbm} m³):`,
+            ...est.result.methods.map((m) => `- ${methodSummary(m, formatMoney)}`),
+            `Estimate only: the final price depends on the measured weight and size.${est.result.duty === "included" ? " Includes an estimate of duties and taxes." : " Duties and taxes are not included."} Details and booking: ${link}`,
+          ].join("\n"),
+          data: { estimateId: est.shareId, methods: est.result.methods.map((m) => ({ method: m.method, low: m.lowMinor, high: m.highMinor, days: [m.transitDaysMin, m.transitDaysMax], tags: m.tags })) },
+          sources: [{ kind: "link", title: "Shipping estimate", url: link }],
+        };
+      } catch (err) {
+        if (err instanceof EstimateError) return { summary: err.message, error: "ESTIMATE_REFUSED" };
+        throw err;
+      }
+    },
+  }),
+  define({
+    name: "create_shipping_lead",
+    description: "Ask the team for a firm shipping quote (they reply on WhatsApp with a price and payment link). Use after estimate_shipping when the customer wants to book, the route has no instant rate, or the cargo is complex.",
+    schema: z.object({
+      estimateId: z.string().max(40).optional().describe("The estimateId returned by estimate_shipping"),
+      contactName: z.string().min(2).max(80),
+      whatsappPhone: z.string().max(30).optional().describe("Needed if the customer is not signed in"),
+      notes: z.string().max(1000).optional(),
+    }),
+    async run({ estimateId, contactName, whatsappPhone, notes }, ctx) {
+      let phone = whatsappPhone;
+      if (!phone && ctx.userId) {
+        const [u] = await db.select({ phone: schema.users.phone }).from(schema.users).where(eq(schema.users.id, ctx.userId));
+        phone = u?.phone;
+      }
+      if (!phone) return { summary: "Ask for the customer's WhatsApp number so the team can send the quote.", error: "NEED_PHONE" };
+      try {
+        const { leadId } = await createLead({ shareId: estimateId, contactName, whatsappPhone: phone, notes }, ctx.userId);
+        return { summary: `Done: request ${leadLabel(leadId)} is with our shipping team. They'll send a firm price and a payment link on WhatsApp, usually within one working day.`, data: { lead: leadLabel(leadId) } };
+      } catch (err) {
+        if (err instanceof LeadError) return { summary: err.message, error: "LEAD_REFUSED" };
+        throw err;
+      }
     },
   }),
   define({

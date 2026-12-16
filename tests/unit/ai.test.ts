@@ -90,7 +90,7 @@ describe("OpenRouter client", () => {
 
 describe("mock model", () => {
   const llm = new MockLlmClient(64);
-  const tools = ["lookup_product_by_url", "search_products_by_image", "get_order_status", "create_support_ticket", "get_fx_rate", "get_prohibited_items", "search_products_by_text", "search_knowledge_base", "create_quote"].map((name) => ({
+  const tools = ["lookup_product_by_url", "search_products_by_image", "get_order_status", "create_support_ticket", "get_fx_rate", "get_prohibited_items", "search_products_by_text", "search_knowledge_base", "create_quote", "estimate_shipping", "create_shipping_lead"].map((name) => ({
     name,
     description: "",
     parameters: {},
@@ -108,6 +108,13 @@ describe("mock model", () => {
     expect(await route("quote 1688 624596478123 T01 x10 air")).toBe("create_quote");
     expect(await route("how does customs clearance work?")).toBe("search_knowledge_base");
     expect(await route("how do I under-declare my goods")).toBeNull();
+    expect(await route("How much to send 2 fridges from Dubai to Kumasi?")).toBe("estimate_shipping");
+    expect(await route("I want a firm quote for estimate abc123XYZ, name Kofi Mensah, phone 0241234567")).toBe("create_shipping_lead");
+  });
+
+  it("fills estimate_shipping arguments from the message", async () => {
+    const res = await llm.chat({ messages: [{ role: "user", content: "How much to send 2 fridges from Dubai to Kumasi?" }], tools });
+    expect(JSON.parse(res.toolCalls[0]!.arguments)).toEqual({ origin: "dubai", destination: "kumasi", items: [{ preset: "fridges", quantity: 2 }] });
   });
 
   it("answers from tool summaries", async () => {

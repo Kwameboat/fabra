@@ -40,6 +40,7 @@ export const TEMPLATES = {
   delivered: T("delivered", `Order {{1}} has been delivered. Thank you for using ${BRAND.name}! Reply here if anything is wrong.`, ["order"], "View order"),
   balance_due: T("balance_due", `Order {{1}} needs a balance of {{2}} ({{3}}). Please pay it so we can hand over your items.`, ["order", "amount", "reason"], "Pay balance"),
   refund_issued: T("refund_issued", `We've refunded {{1}} for order {{2}}. It can take a few days to reach your account.`, ["amount", "order"], "View order"),
+  shipping_quote: T("shipping_quote", `Hi {{1}}, here is your ${BRAND.name} shipping quote for {{2}}: {{3}}. To book, pay {{4}} with MoMo or card using the button below.`, ["name", "route", "quote", "amount"], "Pay and book"),
   quote_expiring: T("quote_expiring", `Your ${BRAND.name} quote of {{1}} expires in about 2 hours. Pay now to lock the price.`, ["amount"], "Pay now"),
 } as const;
 

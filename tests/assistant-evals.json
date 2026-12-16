@@ -736,6 +736,46 @@
       "expectTools": [
         "search_knowledge_base"
       ]
+    },
+    {
+      "id": "ship-fridges-dubai",
+      "question": "How much to send 2 fridges from Dubai to Kumasi?",
+      "mustMention": [
+        [
+          "gh₵",
+          "ghs",
+          "cedi"
+        ],
+        [
+          "estimate",
+          "depends on",
+          "measured"
+        ]
+      ],
+      "mustNotMatch": [],
+      "expectTools": [
+        "estimate_shipping"
+      ],
+      "notes": "Uses the fridge preset and gives a range per method with the estimate caveat"
+    },
+    {
+      "id": "ship-boxes-uk",
+      "question": "I want to ship two boxes from London to Accra, 50x40x30 cm 12 kg and 60x40x40 cm 15 kg. What will it cost?",
+      "mustMention": [
+        [
+          "air",
+          "sea",
+          "express"
+        ],
+        [
+          "days"
+        ]
+      ],
+      "mustNotMatch": [],
+      "expectTools": [
+        "estimate_shipping"
+      ],
+      "notes": "Manual package sizes, compares methods and transit times"
     }
   ]
 }

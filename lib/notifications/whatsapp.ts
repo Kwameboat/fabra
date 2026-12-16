@@ -44,6 +44,29 @@ export async function queueWhatsApp(input: AnyWhatsAppMessage): Promise<string |
   return row!.id;
 }
 
+/**
+ * For people without an account (shipping leads): sends to the WhatsApp number they gave when they
+ * asked us to contact them. If the number belongs to a customer who turned updates off, nothing is sent.
+ */
+export async function queueWhatsAppToContact<N extends TemplateName>(input: Omit<QueueInput<N>, "userId"> & { toPhone: string; userId?: string | null }): Promise<string | null> {
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.phone, input.toPhone));
+  if (user && (user.deletedAt || !user.whatsappOptIn)) return null;
+  const [row] = await db
+    .insert(schema.notifications)
+    .values({
+      userId: input.userId ?? user?.id ?? null,
+      channel: "whatsapp",
+      toPhone: input.toPhone,
+      template: input.template,
+      params: { ...input.params, ...(input.meta ?? {}), ...(input.buttonUrlSuffix ? { _button: input.buttonUrlSuffix } : {}) },
+      body: renderTemplate(input.template, input.params),
+      status: "queued",
+      costCategory: "utility",
+    })
+    .returning({ id: schema.notifications.id });
+  return row!.id;
+}
+
 let client: WhatsAppCloudClient | undefined;
 function cloud() {
   const e = env();

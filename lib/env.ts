@@ -74,6 +74,10 @@ const serverSchema = z.object({
   AI_WEB_ALLOWED_DOMAINS: z.string().default(""),
   AI_DAILY_SPEND_CAP_USD: z.coerce.number().nonnegative().default(10),
 
+  /** Live courier/freight rating APIs for the estimator (skeleton only; off). */
+  LIVE_CARRIER_RATES: bool,
+  LIVE_CARRIER_TIMEOUT_MS: z.coerce.number().int().positive().default(2500),
+
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });

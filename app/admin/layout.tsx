@@ -11,11 +11,13 @@ const NAV = [
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/batches", label: "Batches" },
   { href: "/admin/customers", label: "Customers" },
+  { href: "/admin/leads", label: "Shipping leads" },
   { href: "/admin/tickets", label: "Support tickets" },
   { href: "/admin/assistant", label: "Assistant" },
   { href: "/admin/config", label: "Pricing & FX" },
   { href: "/admin/config/prohibited", label: "Prohibited items" },
   { href: "/admin/config/pickups", label: "Pickup points" },
+  { href: "/admin/shipping", label: "Shipping rates" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/audit", label: "Audit log" },
 ];

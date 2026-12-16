@@ -4,7 +4,7 @@
 
 FaBra is a mobile-first PWA for Ghana: paste a link (or a photo) of a product on 1688, Taobao, Tmall, Pinduoduo or AliExpress, get an all-in price in cedis, pay with MoMo or card through Paystack, and get every update on WhatsApp. It also has a public shipping cost calculator and FaBra Assistant, an AI helper for shipping and trade questions.
 
-> Status: **Milestone M7** (refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
+> Status: **Milestone M7.5** (shipping estimator: `/ship` calculator for any origin to Ghana with item presets, price ranges per method, shareable estimates, firm-quote leads with WhatsApp quotes and Paystack payment links, rate cards with CSV import/export, duty config, assistant tools. Plus M7: refunds to MoMo/card or store credit with Paystack refund webhooks, balance payments, store credit at checkout, margin and AI spend reports with CSV export. Plus M6: FaBra Assistant: in-app chat and `/ask` with tools for products, quotes, payment links, order status and hand-off to staff; photo search; knowledge base with hybrid pgvector + full-text search and 30 draft articles; admin Assistant area and support tickets; evals. Plus M5: WhatsApp updates on every order status change through Inngest or inline jobs, delivery-status webhook, quote expiry reminders and FX refresh crons, PDF receipts; plus M4: staff admin panel at `/admin`: dashboard, order queue with bulk status changes, order detail with purchases and QC photos, shipment batches with weighing and automatic freight balances, pricing/FX/prohibited items/pickup points with an audit log, customers). See the plan in `docs/decisions.md` and the milestone list below.
 
 ## Run it locally (mocks, no real keys)
 
@@ -66,7 +66,7 @@ DB integration tests (RLS, checkout/payments/webhooks) run when `TEST_DATABASE_U
 - [x] **M5** WhatsApp notifications via Inngest, receipts
 - [x] **M6** OpenRouter wrapper, agent chat, FaBra Assistant
 - [x] **M7** Refunds, balance payments, credits, reports
-- [ ] **M7.5** Global shipping estimator
+- [x] **M7.5** Global shipping estimator
 - [ ] **M8** Hardening, docs, go-live checklist
 - [ ] **M9** WhatsApp inbound agent, real catalogue adapter, partner API
 

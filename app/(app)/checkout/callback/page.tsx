@@ -6,6 +6,7 @@ import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { confirmPayment } from "@/lib/orders/service";
 import { getPaymentProvider } from "@/lib/payments";
+import { leadPayPath } from "@/lib/shipping/leads";
 
 export const metadata = { title: "Payment", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -21,10 +22,21 @@ interface Props {
 export default async function PaymentCallbackPage({ searchParams }: Props) {
   const sp = await searchParams;
   const reference = sp.reference ?? sp.trxref;
-  const user = await requireUser("/orders");
   if (!reference) redirect("/orders");
 
   const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.reference, reference)).limit(1);
+  // Shipping-lead payments need no login: verify, then back to their signed pay page.
+  if (payment?.kind === "lead") {
+    if (payment.status === "pending") {
+      try {
+        await confirmPayment(await getPaymentProvider().verify(reference), { type: "system" });
+      } catch (err) {
+        logger.error({ reference, err: (err as Error).message }, "lead callback verify failed");
+      }
+    }
+    redirect(`/${leadPayPath(reference)}`);
+  }
+  const user = await requireUser("/orders");
   const [order] = payment?.orderId ? await db.select().from(schema.orders).where(eq(schema.orders.id, payment.orderId)).limit(1) : [];
   if (!payment || !order || order.userId !== user.id) redirect("/orders");
 
