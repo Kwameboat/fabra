@@ -6,13 +6,14 @@ import { Card } from "@/components/ui/card";
 import { listRateCards } from "@/lib/admin/shipping";
 import { countryName } from "@/lib/shipping/countries";
 import { METHOD_LABELS, estimatorAnalytics } from "@/lib/shipping/service";
+import { pendingDutyProposalCount } from "@/lib/duty/watch";
 import { env } from "@/lib/env";
 import { importRatesAction, rateCardAction, syncForwarderAction } from "./actions";
 
 export const metadata = { title: "Shipping rates" };
 
 export default async function ShippingAdminPage() {
-  const [cards, stats] = await Promise.all([listRateCards(), estimatorAnalytics(30)]);
+  const [cards, stats, dutyChanges] = await Promise.all([listRateCards(), estimatorAnalytics(30), pendingDutyProposalCount()]);
   const live = [env().DHL_EXPRESS_API_KEY ? "DHL Express" : null, env().SEARATES_API_KEY ? "SeaRates" : null].filter(Boolean);
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -27,7 +28,7 @@ export default async function ShippingAdminPage() {
               Item presets
             </Link>
             <Link href="/admin/shipping/duty" className="underline">
-              Duty config
+              Duty config{dutyChanges ? ` (${dutyChanges} to approve)` : ""}
             </Link>
           </div>
         }

@@ -1,4 +1,5 @@
 import "server-only";
+import { parseComponentText } from "@/lib/duty/components";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { toCsv } from "@/lib/csv";
@@ -141,21 +142,14 @@ export const dutyInput = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9_]{2,40}$/, "Category: lowercase letters, numbers and _"),
-  /** "Import duty: 20; VAT: 15" (percent). */
+  /** "Import duty: 20; VAT: 15 on CIF+duty" (percent of CIF unless "on CIF+duty"). */
   components: z.string().transform((s, ctx) => {
-    const parts = s
-      .split(/[;\n]/)
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .map((p) => {
-        const m = /^(.+?)\s*[:=]\s*(\d+(?:\.\d{1,2})?)\s*%?$/.exec(p);
-        return m ? { name: m[1]!.trim(), rateBps: Math.round(Number(m[2]) * 100) } : null;
-      });
-    if (!parts.length || parts.some((p) => !p)) {
-      ctx.addIssue({ code: "custom", message: 'Components look like "Import duty: 20; VAT: 15"' });
+    const parts = parseComponentText(s);
+    if (!parts) {
+      ctx.addIssue({ code: "custom", message: 'Components look like "Import duty: 20; VAT: 15 on CIF+duty"' });
       return z.NEVER;
     }
-    return parts as { name: string; rateBps: number }[];
+    return parts;
   }),
   notes: z
     .string()

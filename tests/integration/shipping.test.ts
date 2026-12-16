@@ -156,11 +156,11 @@ describe.skipIf(!url)("shipping estimator", async () => {
   });
 
   it("saves duty config from the admin format", async () => {
-    await saveDuty(dutyInput.parse({ country: "GH", itemCategory: "test_cat", components: "Import duty: 20; VAT: 15", notes: "", verified: false }), STAFF);
+    await saveDuty(dutyInput.parse({ country: "GH", itemCategory: "test_cat", components: "Import duty: 20; VAT: 15 on CIF+duty", notes: "", verified: false }), STAFF);
     const [row] = await sql`select components from public.duty_config where item_category = 'test_cat'`;
     expect(row!.components).toEqual([
-      { name: "Import duty", rateBps: 2000 },
-      { name: "VAT", rateBps: 1500 },
+      { name: "Import duty", rateBps: 2000, base: "cif", kind: "duty" },
+      { name: "VAT", rateBps: 1500, base: "cif_plus_duty" },
     ]);
     expect(dutyInput.safeParse({ country: "GH", itemCategory: "x_y", components: "twenty percent", notes: "", verified: false }).success).toBe(false);
   });

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gt, isNotNull, lt, lte, sql } from "drizzle-orm";
 import { syncForwarderSheet } from "@/lib/admin/shipping";
+import { checkDutySources } from "@/lib/duty/watch";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { FX_PAIRS, type FxPair } from "@/lib/fx/types";
@@ -123,4 +124,9 @@ export async function syncForwarderSheetDaily(): Promise<{ skipped: true } | { a
   const result = await syncForwarderSheet({ url: e.FORWARDER_SHEET_URL, forwarder: e.FORWARDER_SHEET_NAME }, null);
   logger.info({ forwarder: e.FORWARDER_SHEET_NAME, ...result }, "forwarder rate sheet synced");
   return result;
+}
+
+/** Daily: reads the official GRA pages and turns any rate change into a proposal for staff to approve. */
+export async function checkDutySourcesDaily() {
+  return checkDutySources();
 }

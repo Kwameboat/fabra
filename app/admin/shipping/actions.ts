@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminError } from "@/lib/admin/orders";
 import { deletePreset, dutyInput, importRateCards, presetInput, saveDuty, savePreset, saveRateCard, syncForwarderSheet } from "@/lib/admin/shipping";
+import { addDutySource, checkDutySources, decideDutyProposal, loadGhanaRates, setDutySourceActive } from "@/lib/duty/watch";
 import { env } from "@/lib/env";
 import { requireStaff } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
@@ -69,6 +70,36 @@ export async function dutyAction(_p: ActionState, fd: FormData): Promise<ActionS
   return run((userId) =>
     saveDuty(dutyInput.parse({ country: f(fd, "country"), itemCategory: f(fd, "itemCategory"), components: f(fd, "components"), notes: f(fd, "notes"), verified: fd.get("verified") === "on" }), userId),
   );
+}
+
+export async function loadGhanaRatesAction(): Promise<ActionState> {
+  return run(async (userId) => {
+    const n = await loadGhanaRates(userId);
+    return n ? `Loaded GRA rates into ${n} categories` : "Every Ghana row is already broker-confirmed, nothing changed";
+  });
+}
+
+export async function checkDutySourcesAction(): Promise<ActionState> {
+  return run(async () => {
+    const r = await checkDutySources();
+    return `Checked ${r.checked} pages: ${r.changed} changed, ${r.proposals} new changes to review${r.errors ? `, ${r.errors} couldn't be read` : ""}`;
+  });
+}
+
+export async function dutyProposalAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run((userId) => decideDutyProposal(uuid.parse(fd.get("id")), fd.get("decision") === "approve", userId));
+}
+
+export async function dutySourceAction(_p: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async (userId) => {
+    const id = f(fd, "id");
+    if (id) {
+      await setDutySourceActive(uuid.parse(id), fd.get("active") === "true", userId);
+      return fd.get("active") === "true" ? "Source switched on" : "Source switched off";
+    }
+    await addDutySource(f(fd, "url"), f(fd, "label"), userId);
+    return "Source added. It will be read at the next check.";
+  });
 }
 
 export async function leadUpdateAction(_p: ActionState, fd: FormData): Promise<ActionState> {

@@ -788,7 +788,7 @@ export const dutyConfig = pgTable(
     id: id(),
     country: text("country").notNull().default("GH"),
     itemCategory: text("item_category").notNull(),
-    /** Components applied to CIF value, e.g. [{ name: "Import duty", rateBps: 2000 }, ...] */
+    /** DutyComponent[] (lib/duty/components.ts): { name, rateBps, base: "cif" | "cif_plus_duty", kind? } */
     components: jsonb("components").notNull(),
     notes: text("notes"),
     /** false until a licensed customs broker has confirmed the figures. */
@@ -796,6 +796,47 @@ export const dutyConfig = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("duty_config_country_category_uq").on(t.country, t.itemCategory)],
+).enableRLS();
+
+export const dutyProposalStatus = pgEnum("duty_proposal_status", ["pending", "approved", "rejected", "superseded"]);
+
+/** Official pages the duty watcher checks daily (GRA customs tariffs and levies, VAT on imports). */
+export const dutySources = pgTable(
+  "duty_sources",
+  {
+    id: id(),
+    url: text("url").notNull(),
+    label: text("label").notNull(),
+    country: text("country").notNull().default("GH"),
+    active: boolean("active").notNull().default(true),
+    lastHash: text("last_hash"),
+    /** The page as text when it last changed (capped), so staff can see what the watcher read. */
+    lastText: text("last_text"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastChangedAt: timestamp("last_changed_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("duty_sources_url_uq").on(t.url)],
+).enableRLS();
+
+/** A rate change the watcher found. Nothing reaches duty_config until staff approve it. */
+export const dutyProposals = pgTable(
+  "duty_proposals",
+  {
+    id: id(),
+    sourceId: uuid("source_id").references(() => dutySources.id, { onDelete: "set null" }),
+    country: text("country").notNull(),
+    itemCategory: text("item_category").notNull(),
+    components: jsonb("components").notNull(),
+    oldComponents: jsonb("old_components"),
+    summary: text("summary").notNull(),
+    status: dutyProposalStatus("status").notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("duty_proposals_status_idx").on(t.status, t.createdAt)],
 ).enableRLS();
 
 export const prohibitedItems = pgTable(

@@ -16,7 +16,9 @@ Live prices win over rate cards for the same method when the carrier answers wit
 
 ## Customs duty
 
-There is no public API for Ghana customs (GRA's ICUMS system has no developer access). Duty stays in the admin **Duty config** (per item category: import duty, VAT 15%, NHIL, GETFund, levies, applied CIF-style), with a "verified" tick per row.
+There is no public API for Ghana customs (GRA's ICUMS system has no developer access). Duty stays in the admin **Duty config** (per item category: ECOWAS CET import duty band, VAT 15%, NHIL 2.5% and GETFund 2.5% on CIF + duty, ECOWAS 0.5%, AU 0.2% and EXIM 0.75% levies and the 2% Special Import Levy on CIF), loaded from GRA's published rates, with a "verified" tick per row for the broker.
+
+**Duty watcher:** every day at 04:00 the app reads GRA's [Customs tariffs and levies](https://gra.gov.gh/customs/customs-tariffs-and-levies/) and [VAT on imports](https://gra.gov.gh/domestic-tax/tax-types/vat-on-imports-and-exports/) pages. When a page changes and a levy rate differs from ours, the change waits in `/admin/shipping/duty` for staff to approve or reject. Staff can add more official pages there. The HS-code duty bands still come from a broker.
 
 To keep those rates right:
 - **DHL Duty & Tax Calculator API** (developer.dhl.com, Ghana supported, 30-day free trial, then paid per call) gives duties and taxes by HS code. Recommended for checking our categories; not wired in yet because DHL only gives the request format after you subscribe.

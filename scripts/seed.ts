@@ -14,6 +14,7 @@ import { OpenRouterClient } from "../lib/ai/openrouter";
 import * as schema from "../lib/db/schema";
 import { chunkMarkdown } from "../lib/kb/chunk";
 import { parseKbFile } from "../lib/kb/files";
+import { ghanaDutyRows } from "../lib/duty/ghana";
 import { estimatorRateCards, ITEM_PRESETS } from "./seed-shipping";
 
 const url = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -98,22 +99,8 @@ const PURCHASE_RATE_CARDS = [
   },
 ];
 
-/** Ghana duty placeholders. [VERIFY] every figure with a licensed customs broker / GRA before launch. */
-const DUTY_PLACEHOLDERS = [
-  { itemCategory: "default", rateBps: 2000 },
-  { itemCategory: "clothing", rateBps: 2000 },
-  { itemCategory: "shoes", rateBps: 2000 },
-  { itemCategory: "electronics", rateBps: 1000 },
-  { itemCategory: "electronics_battery", rateBps: 1000 },
-  { itemCategory: "beauty", rateBps: 2000 },
-  { itemCategory: "home", rateBps: 2000 },
-].map(({ itemCategory, rateBps }) => ({
-  country: "GH",
-  itemCategory,
-  components: [{ name: "Duties and taxes (combined) [VERIFY]", rateBps }],
-  notes: "PLACEHOLDER. Not a real tariff. Verify with a licensed customs broker before launch.",
-  verified: false,
-}));
+/** Ghana duty rows from GRA's published rates (lib/duty/ghana.ts). A broker still confirms each HS band. */
+const DUTY_ROWS = ghanaDutyRows();
 
 const PROHIBITED = [
   { name: "Weapons and parts", rule: "prohibited" as const, keywords: ["gun", "pistol", "rifle", "ammunition", "taser", "stun gun", "crossbow", "枪", "弹药"], message: "We can't buy or ship weapons, weapon parts or ammunition." },
@@ -155,8 +142,12 @@ async function main() {
   for (const p of ITEM_PRESETS) {
     await db.insert(schema.itemPresets).values(p).onConflictDoNothing();
   }
-  for (const d of DUTY_PLACEHOLDERS) {
-    await db.insert(schema.dutyConfig).values(d).onConflictDoNothing();
+  for (const d of DUTY_ROWS) {
+    // Replaces the old combined placeholders; rows staff have edited or a broker confirmed are kept.
+    await db
+      .insert(schema.dutyConfig)
+      .values(d)
+      .onConflictDoUpdate({ target: [schema.dutyConfig.country, schema.dutyConfig.itemCategory], set: { components: d.components, notes: d.notes }, setWhere: sql`duty_config.verified = false and duty_config.notes like 'PLACEHOLDER%'` });
   }
   for (const item of PROHIBITED) {
     const existing = await db.execute(sql`select 1 from prohibited_items where name = ${item.name}`);
@@ -199,7 +190,7 @@ async function main() {
   await seedKnowledgeBase(db);
 
   console.log(`Seeded pricing config (${PRICING_DEFAULTS.length} keys, placeholders), pickup locations, admin ${ADMIN_PHONE}.`);
-  console.log("Seeded placeholder rate cards (China, UAE, UK, USA, Turkey, Europe, Rest of world -> Ghana), item presets, duty placeholders [VERIFY] and prohibited items.");
+  console.log("Seeded placeholder rate cards (China, UAE, UK, USA, Turkey, Europe, Rest of world -> Ghana), item presets, Ghana duty rates from GRA (broker to confirm HS bands) and prohibited items.");
   await client.end();
 }
 

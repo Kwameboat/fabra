@@ -1,4 +1,5 @@
 import "server-only";
+import { effectiveBps, parseComponents } from "@/lib/duty/components";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -130,7 +131,7 @@ async function dutyFor(country: string, categories: string[]): Promise<{ bps: nu
   const byCat = new Map(rows.map((r) => [r.itemCategory, r]));
   const picked = (categories.length ? categories : ["default"]).map((c) => byCat.get(c) ?? byCat.get("default")).filter((r): r is NonNullable<typeof r> => !!r);
   if (!picked.length) return { bps: null, verified: false };
-  const bpsOf = (r: (typeof picked)[number]) => ((r.components as { rateBps?: number }[]) ?? []).reduce((s, c) => s + (Number.isInteger(c.rateBps) ? c.rateBps! : 0), 0);
+  const bpsOf = (r: (typeof picked)[number]) => effectiveBps(parseComponents(r.components));
   const top = picked.reduce((a, b) => (bpsOf(b) > bpsOf(a) ? b : a));
   return { bps: bpsOf(top), verified: picked.every((r) => r.verified) };
 }

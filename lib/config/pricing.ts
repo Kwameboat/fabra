@@ -1,4 +1,5 @@
 import "server-only";
+import { effectiveBps, parseComponents } from "@/lib/duty/components";
 import { and, eq, gte, isNull, lte, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { pricingConfigSchema, type PricingConfig, type PurchaseMethod } from "@/lib/pricing/types";
@@ -54,13 +55,12 @@ function toRateCard(r: typeof schema.rateCards.$inferSelect): RateCard {
   };
 }
 
-/** Total duty+tax bps per item category for Ghana (sum of components). */
+/** Total duty+tax bps of CIF per item category (VAT/NHIL/GETFund cascade on CIF + duty). */
 export async function loadDutyBps(country = "GH"): Promise<Record<string, number>> {
   const rows = await db.select().from(schema.dutyConfig).where(eq(schema.dutyConfig.country, country));
   const out: Record<string, number> = {};
   for (const r of rows) {
-    const comps = (r.components as { rateBps: number }[]) ?? [];
-    out[r.itemCategory] = comps.reduce((s, c) => s + (Number.isInteger(c.rateBps) ? c.rateBps : 0), 0);
+    out[r.itemCategory] = effectiveBps(parseComponents(r.components));
   }
   return out;
 }
