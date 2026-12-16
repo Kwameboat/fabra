@@ -9,7 +9,7 @@ import { publish } from "@/lib/jobs";
 import { refundablePayments } from "@/lib/payments/refunds";
 import { applyTransition, type Actor, type Order } from "@/lib/orders/service";
 import { TransitionError, type OrderStatus } from "@/lib/orders/state-machine";
-import { getPartner, type PartnerName } from "@/lib/partners";
+import { chinaWarehouse, getPartner, PartnerError, type PartnerName } from "@/lib/partners";
 import { orderNumberLabel } from "@/lib/payments/reference";
 import type { QuoteLine } from "@/lib/pricing/types";
 import { getStorage } from "@/lib/storage";
@@ -205,27 +205,36 @@ export async function setOrderPartner(orderId: string, partner: PartnerName, use
   if (!current) throw new AdminError("Order not found");
   if (current.partner === partner) return;
   let partnerOrderId: string | null = null;
+  let partnerNote: string | undefined;
   if (partner !== "manual") {
+    if (current.partnerOrderId) throw new AdminError(`This order was already sent to ${current.partner} (${current.partnerOrderId}). Cancel it there first.`);
     const items = await db
       .select({ q: schema.quoteItems })
       .from(schema.orderItems)
       .innerJoin(schema.quoteItems, eq(schema.quoteItems.id, schema.orderItems.quoteItemId))
       .where(eq(schema.orderItems.orderId, orderId));
     const [quote] = await db.select({ m: schema.quotes.shippingMethod }).from(schema.quotes).where(eq(schema.quotes.id, current.quoteId));
-    ({ partnerOrderId } = await getPartner(partner).submitOrder({
-      orderId,
-      orderNumber: orderNumberLabel(current.number),
-      shippingMethod: quote!.m,
-      lines: items.map(({ q }) => {
-        const p = q.productSnapshot as Product;
-        return { platform: q.platform, productId: q.productId, skuId: q.skuId, quantity: q.quantity, title: p.titleEn, sourceUrl: p.sourceUrl };
-      }),
-    }));
+    try {
+      ({ partnerOrderId, note: partnerNote } = await getPartner(partner).submitOrder({
+        orderId,
+        orderNumber: orderNumberLabel(current.number),
+        shippingMethod: quote!.m,
+        warehouse: chinaWarehouse(),
+        lines: items.map(({ q }) => {
+          const p = q.productSnapshot as Product;
+          if (q.currency !== "CNY") throw new PartnerError("Only items priced in CNY can be sent to a buying partner.");
+          return { platform: q.platform, productId: q.productId, skuId: q.skuId, quantity: q.quantity, title: p.titleEn, sourceUrl: p.sourceUrl, unitPriceFen: q.unitPriceMinor };
+        }),
+      }));
+    } catch (err) {
+      if (err instanceof PartnerError) throw new AdminError(err.message);
+      throw err;
+    }
   }
   await runTx(async (tx) => {
     const order = await lockOrder(tx, orderId);
-    await tx.update(schema.orders).set({ partner, partnerOrderId, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
-    await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: "staff", actorId: userId, note: `Purchasing partner set to ${partner}${partnerOrderId ? ` (${partnerOrderId})` : ""}` });
+    await tx.update(schema.orders).set({ partner, partnerOrderId: partnerOrderId ?? order.partnerOrderId, updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+    await tx.insert(schema.orderEvents).values({ orderId, fromStatus: order.status, toStatus: order.status, actorType: "staff", actorId: userId, note: `Purchasing partner set to ${partner}${partnerOrderId ? ` (${partnerOrderId})` : ""}${partnerNote ? `. ${partnerNote}` : ""}` });
   });
 }
 

@@ -34,7 +34,8 @@ Tick every line before switching DNS to production. Owner in brackets; "Ops" = w
 - [ ] Prohibited items list checked against GRA customs rules and airline/forwarder rules. (Owner)
 - [ ] Pickup points have real addresses, hours and phone numbers. (Ops)
 - [ ] Knowledge base: every `[VERIFY]` in `content/kb` resolved, articles published in `/admin/assistant`. (Owner)
-- [ ] Catalogue provider contract signed and `CATALOG_PROVIDER=http` mapped (M9), or launch with the manual quote flow only. (Owner)
+- [ ] Elim account (product data + buying) and OT Commerce key (fallback product data) set up as in `docs/buying-and-catalogue-partners.md`; field mappings checked against real responses with test keys; Elim webhook registered. Place 2 or 3 small real orders through Elim with `ELIM_AUTO_PAY=false` before turning auto-pay on. (Owner + Dev)
+- [ ] Forwarder's China warehouse address in `CHINA_WAREHOUSE_*`. (Ops)
 
 ## Legal
 

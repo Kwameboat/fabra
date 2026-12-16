@@ -1,13 +1,11 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { http, HttpResponse } from "msw";
 import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
 import { ImageError, sanitizeImage } from "@/lib/images/sanitize";
-import { ApiPartner, ManualPartner } from "@/lib/partners";
+import { ManualPartner } from "@/lib/partners";
 import { MockStorage } from "@/lib/storage";
-import { server } from "../msw/server";
 
 const dirs: string[] = [];
 afterAll(async () => {
@@ -63,17 +61,5 @@ describe("purchasing partners", () => {
     const p = new ManualPartner();
     expect(await p.submitOrder()).toEqual({ partnerOrderId: null });
     expect(await p.getStatus()).toBe("pending");
-  });
-
-  it("API partner skeleton submits and reads status", async () => {
-    server.use(
-      http.post("https://partner.test/orders", () => HttpResponse.json({ id: "P-1" })),
-      http.get("https://partner.test/orders/P-1", () => HttpResponse.json({ status: "purchased" })),
-      http.get("https://partner.test/orders/P-2", () => HttpResponse.json({ status: "weird" })),
-    );
-    const p = new ApiPartner({ baseUrl: "https://partner.test", apiKey: "k" });
-    expect(await p.submitOrder({ orderId: "o", orderNumber: "FB-1", shippingMethod: "air", lines: [] })).toEqual({ partnerOrderId: "P-1" });
-    expect(await p.getStatus("P-1")).toBe("purchased");
-    expect(await p.getStatus("P-2")).toBe("pending");
   });
 });

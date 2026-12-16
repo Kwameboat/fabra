@@ -8,7 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { getAdminOrder } from "@/lib/admin/orders";
 import { formatMoney } from "@/lib/money";
 import { nextStatuses, STATUS_LABELS } from "@/lib/orders/state-machine";
-import { PARTNERS } from "@/lib/partners";
+import { PARTNER_LABELS, PARTNERS } from "@/lib/partners";
 import { formatPhone } from "@/lib/phone";
 import { balanceAction, refundAction, itemStatusAction, noteAction, orderStatusAction, partnerAction, purchaseAction, qcPhotoAction } from "../../actions";
 
@@ -291,7 +291,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <input type="hidden" name="orderId" value={order.id} />
               <select name="partner" defaultValue={order.partner} aria-label="Partner" className={field}>
                 {PARTNERS.map((p) => (
-                  <option key={p}>{p}</option>
+                  <option key={p} value={p}>{PARTNER_LABELS[p]}</option>
                 ))}
               </select>
             </ActionForm>

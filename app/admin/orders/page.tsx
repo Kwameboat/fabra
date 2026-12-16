@@ -6,7 +6,7 @@ import { listAdminOrders } from "@/lib/admin/orders";
 import { ORDER_STATUSES } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/state-machine";
-import { PARTNERS } from "@/lib/partners";
+import { PARTNER_LABELS, PARTNERS } from "@/lib/partners";
 import { orderNumberLabel } from "@/lib/payments/reference";
 import { formatPhone } from "@/lib/phone";
 import { bulkStatusAction } from "../actions";
@@ -45,7 +45,7 @@ export default async function AdminOrders({ searchParams }: Props) {
           <select name="partner" defaultValue={partner ?? ""} className={field}>
             <option value="">All</option>
             {PARTNERS.map((p) => (
-              <option key={p}>{p}</option>
+              <option key={p} value={p}>{PARTNER_LABELS[p]}</option>
             ))}
           </select>
         </label>

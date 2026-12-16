@@ -1,7 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { MOCK_PRODUCTS } from "@/lib/catalog/fixtures/products";
-import { HttpApiProvider } from "@/lib/catalog/http-provider";
 import { MockProvider } from "@/lib/catalog/mock-provider";
 import { productSchema, ProductNotFoundError } from "@/lib/catalog/types";
 import { findVariant, unitPriceFen, validateLine, variantOptions } from "@/lib/catalog/variants";
@@ -73,32 +72,6 @@ describe("variants and tiers", () => {
     ]);
     expect(findVariant(tshirt, { Colour: "Black", Size: "XL" })?.skuId).toBe("T12");
     expect(findVariant(tshirt, { Colour: "Pink", Size: "XL" })).toBeUndefined();
-  });
-});
-
-describe("HttpApiProvider skeleton", () => {
-  const provider = new HttpApiProvider({ baseUrl: "https://catalog.test", apiKey: "k" });
-
-  it("maps 404 to ProductNotFoundError and fails loudly until mapped", async () => {
-    server.use(
-      http.get("https://catalog.test/item", ({ request }) =>
-        new URL(request.url).searchParams.get("id") === "404" ? new HttpResponse(null, { status: 404 }) : HttpResponse.json({ any: 1 }),
-      ),
-    );
-    await expect(provider.getProduct("taobao", "404")).rejects.toBeInstanceOf(ProductNotFoundError);
-    await expect(provider.getProduct("taobao", "1")).rejects.toThrow(/not implemented/);
-  });
-
-  it("surfaces API errors", async () => {
-    server.use(http.get("https://catalog.test/search", () => new HttpResponse(null, { status: 500 })));
-    await expect(provider.searchByText("x", { platform: "1688" })).rejects.toThrow(/500/);
-  });
-
-  it("image search needs a URL", async () => {
-    await expect(provider.searchByImage({ base64: "x" })).rejects.toThrow(/signed image URL/);
-    server.use(http.get("https://catalog.test/search-image", () => HttpResponse.json([])));
-    await expect(provider.searchByImage({ url: "https://x/y.jpg" })).rejects.toThrow(/not implemented/);
-    expect(provider.parseUrl("https://item.taobao.com/item.htm?id=681234567890")?.platform).toBe("taobao");
   });
 });
 

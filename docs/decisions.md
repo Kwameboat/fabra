@@ -149,4 +149,14 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
 - **STOP / START** (whole message) switch order updates off/on for account holders and are confirmed; customers can still chat.
 - **Photos** are downloaded from Meta (host checked, 8 MB limit), re-encoded and used for image search. Voice notes, videos, stickers, files and locations get a polite "please type" reply. Mock mode can't fetch media.
 - **Dev:** `/dev/inbox` has a "write to FaBra on WhatsApp" form that goes through the same path as the webhook.
-- **Not yet (rest of M9):** the real catalogue adapter mapping and the ApiPartner both depend on which providers FaBra signs with.
+
+## M9 (part 2: product data and buying partners)
+
+- **Choice (asked for by the owner: "the best 2" of each):** buying partners Elim and BuyEasy; product data Elim and OTAPI. Reasons and alternatives in `docs/buying-and-catalogue-partners.md`. The generic `http` catalogue skeleton and `api` partner skeleton were replaced by these adapters.
+- **One provider for data and buying is preferred** (Elim): the SKU ids stored on quote items are the ones the buyer needs. OTAPI ids may differ for 1688 options, so OTAPI is configured only as a fallback (`CATALOG_FALLBACK`), tried when the primary fails or can't find a product.
+- **Pinduoduo and AliExpress** are not covered by these providers: with a live catalogue those links show "not found"; staff can still buy by hand.
+- **One FaBra order → one marketplace order per platform** at the partner, shipped to the forwarder's China warehouse (`CHINA_WAREHOUSE_*`) with the FaBra order number on the address. `orders.partner_order_id` holds the partner ids joined with commas (no schema change). Sending an order twice is refused; switching back to manual keeps the partner reference.
+- **Money safety:** Elim creates orders with an idempotency key (`<orderId>:<platform>`). Payment from the Elim wallet is automatic only with `ELIM_AUTO_PAY=true` and when the previewed goods price is within `PARTNER_PRICE_TOLERANCE_BPS` (default 5%) of the quoted CNY price; otherwise staff approve in Elim and the order timeline says why. Default is off.
+- **Elim webhooks** (`/api/webhooks/elim`): HMAC-SHA256 over `timestamp.body`, 5-minute clock skew, de-duplicated by event id in `webhook_events`. Every update is a timeline note; when all of an order's marketplace orders are paid the order moves PAID → PURCHASING → PURCHASED (actor `partner`), which sends the normal WhatsApp update. Problems are notes only.
+- **BuyEasy** has no status webhook; staff follow those orders in BuyEasy. Its Taobao create path is inferred and must be confirmed.
+- **No live calls in tests:** all four adapters are tested against MSW mocks built from the public docs. Mappings must be checked with real test keys before launch (go-live checklist).

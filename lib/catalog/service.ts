@@ -3,8 +3,10 @@ import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { HttpApiProvider } from "./http-provider";
 import { MockProvider } from "./mock-provider";
+import { ElimProvider } from "./providers/elim";
+import { FallbackProvider } from "./providers/fallback";
+import { OtapiProvider } from "./providers/otapi";
 import { productSchema, type Platform, type Product, type ProductProvider } from "./types";
 
 const CACHE_HOURS = 6;
@@ -14,10 +16,14 @@ let provider: ProductProvider | undefined;
 export function getCatalog(): ProductProvider {
   if (!provider) {
     const e = env();
-    provider =
-      e.CATALOG_PROVIDER === "http"
-        ? new HttpApiProvider({ baseUrl: e.CATALOG_BASE_URL, apiKey: e.CATALOG_API_KEY })
-        : new MockProvider();
+    const make = (name: "mock" | "elim" | "otapi"): ProductProvider =>
+      name === "elim"
+        ? new ElimProvider({ baseUrl: e.ELIM_API_URL, apiKey: e.ELIM_API_KEY })
+        : name === "otapi"
+          ? new OtapiProvider({ baseUrl: e.OTAPI_BASE_URL, instanceKey: e.OTAPI_INSTANCE_KEY })
+          : new MockProvider();
+    const primary = make(e.CATALOG_PROVIDER);
+    provider = e.CATALOG_FALLBACK !== "none" && e.CATALOG_FALLBACK !== e.CATALOG_PROVIDER ? new FallbackProvider(primary, make(e.CATALOG_FALLBACK)) : primary;
   }
   return provider;
 }

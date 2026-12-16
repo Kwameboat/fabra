@@ -1,11 +1,13 @@
 import "server-only";
 import { env } from "@/lib/env";
-import type { PartnerOrderPayload, PartnerStatus, PurchasingPartner } from "./types";
+import { BuyEasyPartner } from "./buyeasy";
+import { ElimPartner } from "./elim";
+import { PartnerError, type PartnerStatus, type PurchasingPartner, type SubmitResult, type WarehouseAddress } from "./types";
 
 /** Default: the order waits in the admin queue and staff buy it by hand. */
 export class ManualPartner implements PurchasingPartner {
   readonly name = "manual" as const;
-  async submitOrder(): Promise<{ partnerOrderId: string | null }> {
+  async submitOrder(): Promise<SubmitResult> {
     return { partnerOrderId: null };
   }
   async getStatus(): Promise<PartnerStatus> {
@@ -13,43 +15,28 @@ export class ManualPartner implements PurchasingPartner {
   }
 }
 
-/** Skeleton for a buying agent with an API (M9). */
-export class ApiPartner implements PurchasingPartner {
-  readonly name = "api" as const;
-  constructor(private readonly cfg: { baseUrl: string; apiKey: string; fetchImpl?: typeof fetch }) {}
-
-  async submitOrder(order: PartnerOrderPayload): Promise<{ partnerOrderId: string | null }> {
-    // TODO(M9): map to the partner's order format once we have their API docs.
-    const res = await (this.cfg.fetchImpl ?? fetch)(`${this.cfg.baseUrl}/orders`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.cfg.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(order),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`Partner submitOrder failed (${res.status})`);
-    const json = (await res.json()) as { id?: string };
-    if (!json.id) throw new Error("Partner did not return an order id");
-    return { partnerOrderId: json.id };
-  }
-
-  async getStatus(partnerOrderId: string): Promise<PartnerStatus> {
-    // TODO(M9): map the partner's statuses.
-    const res = await (this.cfg.fetchImpl ?? fetch)(`${this.cfg.baseUrl}/orders/${encodeURIComponent(partnerOrderId)}`, {
-      headers: { Authorization: `Bearer ${this.cfg.apiKey}` },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`Partner getStatus failed (${res.status})`);
-    const json = (await res.json()) as { status?: string };
-    const known: PartnerStatus[] = ["pending", "purchasing", "purchased", "at_warehouse", "qc_done", "problem"];
-    return known.includes(json.status as PartnerStatus) ? (json.status as PartnerStatus) : "pending";
-  }
-}
-
-export const PARTNERS = ["manual", "api"] as const;
+export const PARTNERS = ["manual", "elim", "buyeasy"] as const;
 export type PartnerName = (typeof PARTNERS)[number];
+export const PARTNER_LABELS: Record<PartnerName, string> = { manual: "Staff (by hand)", elim: "Elim", buyeasy: "BuyEasy" };
 
 export function getPartner(name: PartnerName): PurchasingPartner {
   const e = env();
-  if (name === "api") return new ApiPartner({ baseUrl: e.PARTNER_API_URL, apiKey: e.PARTNER_API_KEY });
+  if (name === "elim") {
+    if (!e.ELIM_API_URL || !e.ELIM_API_KEY) throw new PartnerError("Elim is not set up yet (ELIM_API_URL, ELIM_API_KEY).");
+    return new ElimPartner({ baseUrl: e.ELIM_API_URL, apiKey: e.ELIM_API_KEY, autoPay: e.ELIM_AUTO_PAY, priceToleranceBps: e.PARTNER_PRICE_TOLERANCE_BPS });
+  }
+  if (name === "buyeasy") {
+    if (!e.BUYEASY_APP_KEY || !e.BUYEASY_TOKEN) throw new PartnerError("BuyEasy is not set up yet (BUYEASY_APP_KEY, BUYEASY_TOKEN).");
+    return new BuyEasyPartner({ baseUrl: e.BUYEASY_API_URL, appKey: e.BUYEASY_APP_KEY, token: e.BUYEASY_TOKEN });
+  }
   return new ManualPartner();
 }
+
+export function chinaWarehouse(): WarehouseAddress {
+  const e = env();
+  const w = { name: e.CHINA_WAREHOUSE_NAME, phone: e.CHINA_WAREHOUSE_PHONE, province: e.CHINA_WAREHOUSE_PROVINCE, city: e.CHINA_WAREHOUSE_CITY, district: e.CHINA_WAREHOUSE_DISTRICT, address: e.CHINA_WAREHOUSE_ADDRESS, postcode: e.CHINA_WAREHOUSE_POSTCODE };
+  if (!w.address || !w.phone || !w.city) throw new PartnerError("Set the China warehouse address (CHINA_WAREHOUSE_*) before sending orders to a buying partner.");
+  return w;
+}
+
+export { PartnerError } from "./types";

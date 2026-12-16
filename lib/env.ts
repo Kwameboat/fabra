@@ -34,9 +34,30 @@ const serverSchema = z.object({
   WHATSAPP_APP_SECRET: z.string().default(""),
   WHATSAPP_VERIFY_TOKEN: z.string().default(""),
 
-  CATALOG_PROVIDER: z.enum(["mock", "http"]).default("mock"),
-  CATALOG_BASE_URL: z.string().default(""),
-  CATALOG_API_KEY: z.string().default(""),
+  /** Product data: mock (fixtures), elim (Elim Product API) or otapi (OT Commerce). */
+  CATALOG_PROVIDER: z.enum(["mock", "elim", "otapi"]).default("mock"),
+  /** Optional second provider tried when the first can't find or can't reach a product. */
+  CATALOG_FALLBACK: z.enum(["none", "elim", "otapi"]).default("none"),
+  OTAPI_BASE_URL: z.string().default("https://otapi.net/service-json/"),
+  OTAPI_INSTANCE_KEY: z.string().default(""),
+  /** Elim (elim.asia): one key for the Product and Order APIs. Base URL from the Elim dashboard. */
+  ELIM_API_URL: z.string().default(""),
+  ELIM_API_KEY: z.string().default(""),
+  ELIM_WEBHOOK_SECRET: z.string().default(""),
+  /** true = Elim pays sellers from the FaBra wallet as soon as the order is created. */
+  ELIM_AUTO_PAY: z.preprocess((v) => v === "true" || v === true, z.boolean()).default(false),
+  /** BuyEasy (open.buyeasyapi.com) */
+  BUYEASY_API_URL: z.string().default("https://api.buyeasysaas.com"),
+  BUYEASY_APP_KEY: z.string().default(""),
+  BUYEASY_TOKEN: z.string().default(""),
+  /** China consolidation warehouse (the forwarder's) that partners ship purchases to. */
+  CHINA_WAREHOUSE_NAME: z.string().default(""),
+  CHINA_WAREHOUSE_PHONE: z.string().default(""),
+  CHINA_WAREHOUSE_PROVINCE: z.string().default(""),
+  CHINA_WAREHOUSE_CITY: z.string().default(""),
+  CHINA_WAREHOUSE_DISTRICT: z.string().default(""),
+  CHINA_WAREHOUSE_ADDRESS: z.string().default(""),
+  CHINA_WAREHOUSE_POSTCODE: z.string().default(""),
 
   FX_PROVIDER: z.enum(["mock", "http"]).default("mock"),
   FX_API_URL: z.string().default(""),
@@ -51,9 +72,10 @@ const serverSchema = z.object({
   STORAGE_MOCK_DIR: z.string().default(".data/storage"),
 
   /** Purchasing partner for new paid orders (manual = staff buy by hand from the admin queue). */
-  PARTNER_DEFAULT: z.enum(["manual", "api"]).default("manual"),
-  PARTNER_API_URL: z.string().default(""),
-  PARTNER_API_KEY: z.string().default(""),
+  /** Who buys new orders by default: staff by hand, or a buying agent's API. */
+  PARTNER_DEFAULT: z.enum(["manual", "elim", "buyeasy"]).default("manual"),
+  /** Auto-pay only when the partner's goods price is at most this much above our quote (500 = 5%). */
+  PARTNER_PRICE_TOLERANCE_BPS: z.coerce.number().int().min(0).max(5000).default(500),
 
   /** inline: run background jobs right after the request (dev/tests). inngest: send to Inngest (production). */
   JOBS_MODE: z.enum(["inline", "inngest"]).default("inline"),
@@ -111,12 +133,13 @@ export function env(): ServerEnv {
 
 /** Fail fast when an integration is switched to live without its secrets. */
 function assertLiveConfig(e: ServerEnv) {
-  if (e.CATALOG_PROVIDER === "http" && (!e.CATALOG_BASE_URL || !e.CATALOG_API_KEY)) {
-    throw new Error("CATALOG_BASE_URL and CATALOG_API_KEY are required when CATALOG_PROVIDER=http");
-  }
+  const usesElim = e.CATALOG_PROVIDER === "elim" || e.CATALOG_FALLBACK === "elim" || e.PARTNER_DEFAULT === "elim";
+  if (usesElim && (!e.ELIM_API_URL || !e.ELIM_API_KEY)) throw new Error("ELIM_API_URL and ELIM_API_KEY are required to use Elim");
+  if ((e.CATALOG_PROVIDER === "otapi" || e.CATALOG_FALLBACK === "otapi") && !e.OTAPI_INSTANCE_KEY) throw new Error("OTAPI_INSTANCE_KEY is required to use OTAPI");
+  if (e.PARTNER_DEFAULT === "buyeasy" && (!e.BUYEASY_APP_KEY || !e.BUYEASY_TOKEN)) throw new Error("BUYEASY_APP_KEY and BUYEASY_TOKEN are required when PARTNER_DEFAULT=buyeasy");
+  if (e.PARTNER_DEFAULT !== "manual" && (!e.CHINA_WAREHOUSE_ADDRESS || !e.CHINA_WAREHOUSE_PHONE)) throw new Error("CHINA_WAREHOUSE_* is required when a purchasing partner is the default");
   if (e.JOBS_MODE === "inngest" && (!e.INNGEST_EVENT_KEY || !e.INNGEST_SIGNING_KEY)) throw new Error("INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY are required when JOBS_MODE=inngest");
   if (e.STORAGE_MODE === "supabase" && !e.SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_MODE=supabase");
-  if (e.PARTNER_DEFAULT === "api" && !e.PARTNER_API_URL) throw new Error("PARTNER_API_URL is required when PARTNER_DEFAULT=api");
   if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
   if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
   if (e.AI_MODE === "openrouter" && !e.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is required when AI_MODE=openrouter");
