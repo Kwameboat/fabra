@@ -105,7 +105,9 @@ jobs:
           E2E_SERVER_LOGS: "1"
       - name: Supabase Auth logs
         if: failure()
-        run: docker logs supabase_auth_fabra 2>&1 | tail -80
+        run: |
+          docker inspect supabase_auth_fabra --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E 'PHONE|SMS|HOOK' | sed -E 's/(SECRETS?=).*/\1[hidden]/'
+          docker logs supabase_auth_fabra 2>&1 | tail -40
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
