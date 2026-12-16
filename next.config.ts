@@ -26,7 +26,14 @@ const csp = [
   "form-action 'self' https://checkout.paystack.com",
 ].join("; ");
 
+/** Extra hosts allowed to call Server Actions (e.g. a Codespaces demo URL behind GitHub's proxy). */
+const serverActionOrigins = (process.env.SERVER_ACTIONS_ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
+  ...(serverActionOrigins.length ? { experimental: { serverActions: { allowedOrigins: serverActionOrigins } } } : {}),
   // Cache Components is off for now: nearly every screen is per-user (auth cookies). See docs/decisions.md.
   poweredByHeader: false,
   images: {

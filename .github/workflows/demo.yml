@@ -1,0 +1,33 @@
+name: Demo setup
+
+# Checks that scripts/demo-start.sh (used by the Codespaces demo) brings up a working app:
+# local Supabase, seed data, production build, and a phone OTP sign-in through the mock inbox.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".devcontainer/**"
+      - "scripts/demo-start.sh"
+      - ".github/workflows/demo.yml"
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/demo-start.sh
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Sign in through the demo
+        run: pnpm exec playwright test tests/e2e/login.spec.ts
+        env:
+          CI: ""
+          E2E_SUPABASE: "1"
+          E2E_PORT: "3000"
+      - if: always()
+        run: tail -80 /tmp/fabra-demo.log
