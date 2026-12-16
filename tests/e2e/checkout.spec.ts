@@ -69,3 +69,10 @@ test("cart quote with door delivery; a failed payment can be retried", async ({ 
   await page.goto("/cart");
   await expect(page.getByText("Your cart is empty.")).toBeVisible();
 });
+
+// CI has no artifact access from every environment: print what the page showed when a test fails.
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== info.expectedStatus) {
+    console.log(`--- ${info.title} failed at ${page.url()} ---\n${await page.locator("body").innerText().catch(() => "(no body)")}`);
+  }
+});
