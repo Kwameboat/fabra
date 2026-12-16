@@ -305,6 +305,8 @@
       // To block new signups only, set enable_signup = false under [auth] instead.
       // FaBra: phone OTP is the only login method. Delivery goes through the Send SMS hook below.
       "enabled": true,
+      // Deprecated alias of "enabled"; set too because some CLI versions still map only this key.
+      "enable_signup": true,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
