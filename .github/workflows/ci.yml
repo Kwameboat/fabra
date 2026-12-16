@@ -91,14 +91,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Start local Supabase
         run: |
-          echo "SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-          source <(grep SEND_SMS_HOOK_SECRET "$GITHUB_ENV" | sed 's/^/export /')
+          SECRET="v1,whsec_$(openssl rand -base64 32)"
+          echo "::add-mask::$SECRET"
+          echo "SEND_SMS_HOOK_SECRET=$SECRET" >> "$GITHUB_ENV"
+          export SEND_SMS_HOOK_SECRET="$SECRET"
           pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime
           pnpm exec supabase status -o env \
             | sed -n -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' -e 's/^DB_URL=/DATABASE_URL=/p' \
             | tr -d '"' >> "$GITHUB_ENV"
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e tests/e2e/login.spec.ts
+        env:
+          E2E_SERVER_LOGS: "1"
+      - name: Supabase Auth logs
+        if: failure()
+        run: docker logs supabase_auth_fabra 2>&1 | tail -80
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

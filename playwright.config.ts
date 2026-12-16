@@ -25,5 +25,6 @@ export default defineConfig({
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
     env: { DEV_TOOLS: "true", WHATSAPP_MODE: "mock" },
+    stdout: process.env.E2E_SERVER_LOGS ? "pipe" : "ignore",
   },
 });
