@@ -1,5 +1,9 @@
 import { Camera, Link2, Search, Ship, MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { CategorySlider } from "@/components/home/category-slider";
+import { HeroSlider } from "@/components/home/hero-slider";
+import { TrendingSkeleton, TrendingSlider } from "@/components/home/trending-slider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,6 +18,8 @@ export default function HomePage() {
           Paste a link from 1688, Taobao, Tmall, Pinduoduo or AliExpress. We quote it in cedis, buy it and bring it to Ghana.
         </p>
       </section>
+
+      <HeroSlider />
 
       <Card className="space-y-3">
         <form action="/search" method="get" className="space-y-3">
@@ -34,6 +40,12 @@ export default function HomePage() {
           </Link>
         </div>
       </Card>
+
+      <CategorySlider />
+
+      <Suspense fallback={<TrendingSkeleton />}>
+        <TrendingSlider />
+      </Suspense>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/ship" className="block">

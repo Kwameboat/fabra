@@ -7,7 +7,7 @@ export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cn
   return (
     <Link
       href={`/p/${product.platform}/${product.productId}`}
-      className="block overflow-hidden rounded-lg border bg-white hover:border-ink"
+      className="block h-full overflow-hidden rounded-lg border bg-white hover:border-ink"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- marketplace CDN images; sizes vary */}
       <img src={product.image} alt="" loading="lazy" className="aspect-square w-full bg-secondary object-cover" />
