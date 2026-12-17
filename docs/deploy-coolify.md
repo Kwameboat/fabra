@@ -1,32 +1,34 @@
 # Running FaBraH on Coolify
 
-Plain steps for the Coolify dashboard. The app itself already builds and runs on Coolify (Nixpacks, no Dockerfile needed). What it needs on top is a database (Supabase), a few settings, and HTTPS.
+Plain steps for the Coolify dashboard. The app itself already builds and runs on Coolify (Nixpacks, no Dockerfile needed). What it needs on top is a database (self-hosted Supabase in the same Coolify project), a few settings, and HTTPS.
 
-You never paste secrets into chat or into the code: they only go into Coolify's **Environment Variables** and Supabase's dashboard.
+You never paste secrets into chat or into the code: they only go into Coolify's **Environment Variables** and the Supabase service's settings.
 
-## 1. Create the Supabase project (database + phone login)
+## 1. Supabase on your own server (Coolify service)
 
-1. Go to supabase.com, sign in, **New project**. Name it `fabrah`, pick a strong database password (save it in your password manager) and a region close to Ghana (for example West EU / London or Frankfurt).
-2. When it's ready, open **Project Settings → API keys** (or **Connect**) and keep the tab open. You need:
-   - the **Project URL** (`https://xxxx.supabase.co`)
-   - the **anon / publishable** key
-   - the **service_role / secret** key (secret: only ever paste it into Coolify)
-3. Click **Connect** (top of the project) → **Session pooler** and copy the connection string. Replace `[YOUR-PASSWORD]` in it with the database password from step 1. This is the `DATABASE_URL`. (Use the Session pooler, not "Direct connection": the direct one needs IPv6, which many servers don't have.)
+FaBraH uses a self-hosted Supabase inside the same Coolify project ("FaBraH Agent → production").
 
-## 2. Add the settings in Coolify
+1. Open the Supabase service. In **Service configuration**, type `postgres` in **PostgreSQL · Database Name**, click **Save**, then **Deploy** (top right). The first start downloads about a dozen containers and takes 3 to 10 minutes. It needs about 4 GB of free memory on the server.
+2. Wait until the status at the top says **Running (healthy)**. If it stays **Exited** or **Degraded**, scroll down to **Compose resources** and open the logs of the one that is red.
+3. Collect these values (all inside the Supabase service, nothing to copy from supabase.com):
+   - **Supabase address**: **Links** (top right) or **Domains**, the one for the API gateway (`supabase-kong` or `supabase-envoy`), e.g. `http://supabasekong-xxxx.161.97.178.171.sslip.io`. Switch it to `https://` there too and redeploy, so phones can use it.
+   - **Environment Variables** of the service: `SERVICE_SUPABASEANON_KEY` (anon key), `SERVICE_SUPABASESERVICE_KEY` (service_role key, secret) and `SERVICE_PASSWORD_POSTGRES` (database password, secret).
+   - **Database host name**: `supabase-db-` followed by the service id from the browser address bar, here `supabase-db-p8bqcek6mmo0mwxyhv1uxhyw`. The app reaches it over Coolify's internal network (keep "Connect to the predefined Coolify network" on).
 
-Coolify → your FaBraH application → **Environment Variables** → add each one (use **Developer view** to paste many at once), then **Save**:
+## 2. Add the settings to the FaBraH app in Coolify
+
+Coolify → your FaBraH **application** (not the Supabase service) → **Environment Variables** → add each one (use **Developer view** to paste many at once), then **Save**:
 
 | Name | Value |
 | --- | --- |
 | `APP_URL` | the site address, e.g. `https://sbjvtr15w7zm4sgm2ygukywp.161.97.178.171.sslip.io` (later your own domain) |
-| `DATABASE_URL` | the Session pooler string from step 1.3 |
-| `NEXT_PUBLIC_SUPABASE_URL` | the Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon / publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | the service_role / secret key |
+| `DATABASE_URL` | `postgresql://postgres:<SERVICE_PASSWORD_POSTGRES>@supabase-db-p8bqcek6mmo0mwxyhv1uxhyw:5432/postgres` |
+| `NEXT_PUBLIC_SUPABASE_URL` | the Supabase address from step 1.3 (https) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the value of `SERVICE_SUPABASEANON_KEY` |
+| `SUPABASE_SERVICE_ROLE_KEY` | the value of `SERVICE_SUPABASESERVICE_KEY` |
 | `STORAGE_MODE` | `supabase` |
 | `RECEIPT_LINK_SECRET` | any long random text (40+ characters). Save it in your password manager: changing it later breaks old receipt links |
-| `SEND_SMS_HOOK_SECRET` | from step 4 below (add it when you get there) |
+| `SEND_SMS_HOOK_SECRET` | from step 5 below (add it when you get there) |
 
 Everything else (Paystack, WhatsApp, product data, AI, FX) stays on its built-in practice ("mock") mode until you have those accounts. The full list with explanations is in `.env.example`.
 
@@ -44,13 +46,19 @@ pnpm db:deploy && pnpm db:seed
 
 It prints each step and ends with "Seeded …". It's safe to run again: it skips what's already there and never overwrites prices you changed in Admin. Run `pnpm db:deploy` again after future updates that add database changes.
 
-## 5. Phone login (Supabase)
+## 5. Phone login (Supabase service)
 
-Supabase dashboard:
+Self-hosted Supabase has no Auth Hooks page, so this is set in its compose file.
 
-1. **Authentication → Sign In / Providers → Phone**: enable it.
-2. **Authentication → URL Configuration**: Site URL = your `APP_URL`.
-3. **Authentication → Auth Hooks → Add hook → Send SMS hook → HTTPS**: URL `https://<your address>/api/auth/send-sms-hook`. Click **Generate secret**, copy it (it starts with `v1,whsec_`) into Coolify as `SEND_SMS_HOOK_SECRET`, Save, Redeploy.
+1. Make up the hook secret: run `echo "v1,whsec_$(openssl rand -base64 32)"` in the FaBraH app's **Terminal** and copy the result. Put it in the FaBraH app as `SEND_SMS_HOOK_SECRET`.
+2. Supabase service → **Edit Compose File** → find the `supabase-auth:` service → under its `environment:` add these lines (same indentation as the others), then **Save** and **Deploy**:
+   ```
+   - GOTRUE_HOOK_SEND_SMS_ENABLED=true
+   - GOTRUE_HOOK_SEND_SMS_URI=https://<your FaBraH address>/api/auth/send-sms-hook
+   - GOTRUE_HOOK_SEND_SMS_SECRETS=<the same v1,whsec_... value>
+   ```
+   The address must be https: Supabase refuses plain http for hooks.
+3. Supabase service → **Environment Variables**: set `GOTRUE_SITE_URL` (or `SITE_URL`) to your FaBraH address, and check `ENABLE_PHONE_SIGNUP=true`. Save and Deploy.
 
 Login codes go out by WhatsApp. Until the WhatsApp Business account is live (`WHATSAPP_MODE=live`), codes go to a practice inbox. **For testing only** you can add `DEV_TOOLS=true` in Coolify to read them at `/dev/inbox` (admin test phone `0200000001`). Anyone who knows that page can read every code, so remove `DEV_TOOLS` before real customers use the site.
 
