@@ -14,6 +14,8 @@ interface SliderProps {
   /** Advance every N ms while visible; paused on hover, focus, touch and for reduced motion. */
   autoplayMs?: number;
   className?: string;
+  /** Extra classes for the scrolling track (e.g. to stop the edge-to-edge bleed on wide screens). */
+  trackClassName?: string;
 }
 
 /**
@@ -21,7 +23,7 @@ interface SliderProps {
  * component only adds arrows, dots and optional autoplay. Works without JavaScript as a plain
  * horizontally scrollable row.
  */
-export function Slider({ label, children, slideClassName, dots = false, autoplayMs, className }: SliderProps) {
+export function Slider({ label, children, slideClassName, dots = false, autoplayMs, className, trackClassName }: SliderProps) {
   const slides = Children.toArray(children);
   const trackRef = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
@@ -94,7 +96,10 @@ export function Slider({ label, children, slideClassName, dots = false, autoplay
       <ul
         ref={trackRef}
         onScroll={onScroll}
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          trackClassName,
+        )}
         aria-live={playing && !held ? "off" : "polite"}
       >
         {slides.map((slide, i) => (

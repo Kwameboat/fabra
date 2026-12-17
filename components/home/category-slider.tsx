@@ -1,47 +1,52 @@
-import { Backpack, Blocks, CookingPot, Footprints, Headphones, Plug, Scissors, Shirt, ShoppingBag, Smartphone, Sparkles, Watch, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Slider } from "./slider";
 
 interface Category {
   label: string;
   query: string;
-  icon: LucideIcon;
-  /** Tile background + icon colour. */
-  tone: string;
+  /** Photo key in /public/home (cat-<key>-{192,320}.webp, square). */
+  image: string;
 }
 
 const CATEGORIES: Category[] = [
-  { label: "Fashion", query: "clothing", icon: Shirt, tone: "bg-[#fde7c2] text-[#9a6400]" },
-  { label: "Shoes", query: "shoes", icon: Footprints, tone: "bg-[#e3efe9] text-kente-green" },
-  { label: "Hair & beauty", query: "wig", icon: Sparkles, tone: "bg-[#fbe0e4] text-kente-red" },
-  { label: "Phones", query: "phone case", icon: Smartphone, tone: "bg-[#e6e6e6] text-ink" },
-  { label: "Audio", query: "earbuds", icon: Headphones, tone: "bg-[#fde7c2] text-[#9a6400]" },
-  { label: "Watches", query: "smart watch", icon: Watch, tone: "bg-[#e3efe9] text-kente-green" },
-  { label: "Kitchen", query: "kitchen", icon: CookingPot, tone: "bg-[#fbe0e4] text-kente-red" },
-  { label: "Electronics", query: "charger", icon: Plug, tone: "bg-[#e6e6e6] text-ink" },
-  { label: "Handbags", query: "handbag", icon: ShoppingBag, tone: "bg-[#fde7c2] text-[#9a6400]" },
-  { label: "Backpacks", query: "backpack", icon: Backpack, tone: "bg-[#e3efe9] text-kente-green" },
-  { label: "Fabric", query: "wax print fabric", icon: Scissors, tone: "bg-[#fbe0e4] text-kente-red" },
-  { label: "Toys", query: "toys", icon: Blocks, tone: "bg-[#e6e6e6] text-ink" },
+  { label: "Fashion", query: "clothing", image: "fashion" },
+  { label: "Shoes", query: "shoes", image: "shoes" },
+  { label: "Hair & beauty", query: "wig", image: "beauty" },
+  { label: "Phones", query: "phone case", image: "phones" },
+  { label: "Audio", query: "earbuds", image: "audio" },
+  { label: "Watches", query: "smart watch", image: "watches" },
+  { label: "Kitchen", query: "kitchen", image: "kitchen" },
+  { label: "Electronics", query: "charger", image: "electronics" },
+  { label: "Handbags", query: "handbag", image: "handbags" },
+  { label: "Backpacks", query: "backpack", image: "backpacks" },
+  { label: "Fabric", query: "wax print fabric", image: "fabric" },
+  { label: "Toys", query: "toys", image: "toys" },
 ];
 
-/** Slider 2: shop-by-category tiles. Each opens a catalogue search. */
+/** Slider 2: shop-by-category photo tiles. Each opens a catalogue search. */
 export function CategorySlider() {
   return (
     <section aria-labelledby="home-categories" className="space-y-3">
       <SectionHeading id="home-categories" title="Shop by category" href="/search?mode=text" />
-      <Slider label="Shop by category" slideClassName="w-[5.5rem]">
-        {CATEGORIES.map((c) => {
-          const Icon = c.icon;
-          return (
-            <Link key={c.label} href={`/search?q=${encodeURIComponent(c.query)}`} className="group flex flex-col items-center gap-1.5 text-center">
-              <span className={`grid size-16 place-items-center rounded-2xl shadow-sm ring-1 ring-black/5 transition-transform group-hover:-translate-y-0.5 ${c.tone}`}>
-                <Icon className="size-7" strokeWidth={1.75} aria-hidden />
-              </span>
-              <span className="text-xs font-medium leading-tight">{c.label}</span>
-            </Link>
-          );
-        })}
+      <Slider label="Shop by category" slideClassName="w-24 sm:w-28 lg:w-32">
+        {CATEGORIES.map((c) => (
+          <Link key={c.label} href={`/search?q=${encodeURIComponent(c.query)}`} className="group flex flex-col items-center gap-2 text-center">
+            <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-secondary shadow-sm ring-1 ring-black/5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static webp, no client JS */}
+              <img
+                src={`/home/cat-${c.image}-192.webp`}
+                srcSet={`/home/cat-${c.image}-192.webp 192w, /home/cat-${c.image}-320.webp 320w`}
+                sizes="(min-width: 1024px) 8rem, (min-width: 640px) 7rem, 6rem"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <span aria-hidden className="absolute inset-0 rounded-2xl ring-2 ring-inset ring-transparent transition-colors group-hover:ring-kente-gold" />
+            </span>
+            <span className="text-xs font-semibold leading-tight sm:text-sm">{c.label}</span>
+          </Link>
+        ))}
       </Slider>
     </section>
   );
