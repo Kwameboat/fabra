@@ -13,7 +13,7 @@ sources: https://www.cybersecurity.gov.gh/
 - Branded goods at unbranded prices: these are counterfeits and can be seized.
 
 ## Safer habits
-- Buy through the platform's checkout, or through a buying service such as FaBra that pays the seller and checks goods before shipping.
+- Buy through the platform's checkout, or through a buying service such as FaBraH that pays the seller and checks goods before shipping.
 - Check seller rating, years open and sales volume.
 - Start with a small order.
 - Keep all chats and receipts.

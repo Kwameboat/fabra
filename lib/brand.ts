@@ -1,13 +1,11 @@
 /** Single source of truth for the brand. Change the name, tagline or colours here only. */
 export const BRAND = {
-  name: "FaBra",
-  shortName: "FaBra",
+  name: "FaBraH",
+  shortName: "FaBraH",
   tagline: "Anything, anywhere. We bring it.",
-  assistantName: "FaBra Assistant",
+  assistantName: "FaBraH Assistant",
   description:
-    "Buy anything from China and pay in cedis, or ship anything from anywhere to Ghana. FaBra finds it, quotes it in GHS and brings it to you.",
-  /** "Fa bra" is Twi for "bring it". */
-  meaning: "“Fa bra” means “bring it” in Twi.",
+    "Buy anything from China and pay in cedis, or ship anything from anywhere to Ghana. FaBraH finds it, quotes it in GHS and brings it to you.",
   colors: {
     ink: "#161616",
     kenteGold: "#E9A800",

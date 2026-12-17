@@ -109,7 +109,7 @@ const SLIDES: Slide[] = [
   },
 ];
 
-/** Slider 1: full-width promo banners for FaBra's main services. */
+/** Slider 1: full-width promo banners for FaBraH's main services. */
 const SIZES = "(min-width: 1024px) 72rem, 100vw";
 
 /**
@@ -120,7 +120,7 @@ const SIZES = "(min-width: 1024px) 72rem, 100vw";
 export function HeroSlider() {
   return (
     <div className="lg:mx-[calc((46rem-min(100vw-4rem,72rem))/2)]">
-      <Slider label="What FaBra does" slideClassName="w-full" trackClassName="lg:mx-0 lg:scroll-px-0 lg:px-0" dots autoplayMs={5500}>
+      <Slider label="What FaBraH does" slideClassName="w-full" trackClassName="lg:mx-0 lg:scroll-px-0 lg:px-0" dots autoplayMs={5500}>
         {SLIDES.map((s, i) => {
           const Icon = s.icon;
           const src = (w: number) => `/home/hero-${s.image}-${w}.webp`;

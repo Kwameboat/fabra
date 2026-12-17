@@ -20,7 +20,7 @@ export const GH_LEVIES: DutyComponent[] = [
 ];
 export const SPECIAL_IMPORT_LEVY: DutyComponent = { name: "Special Import Levy", rateBps: 200, base: "cif", kind: "levy" };
 
-/** ECOWAS CET band per FaBra item category (typical HS headings; a broker confirms the exact line). */
+/** ECOWAS CET band per FaBraH item category (typical HS headings; a broker confirms the exact line). */
 export const GH_CATEGORY_BANDS: Record<string, { dutyBps: number; specialLevy: boolean; hs: string }> = {
   default: { dutyBps: 2000, specialLevy: true, hs: "consumer goods, most CET lines at 20%" },
   clothing: { dutyBps: 2000, specialLevy: true, hs: "HS 61, 62 (garments)" },

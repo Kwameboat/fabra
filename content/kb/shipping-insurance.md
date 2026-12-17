@@ -12,4 +12,4 @@ Insurance pays out if goods are lost or damaged in transit, up to the insured va
 - Claims need proof: invoice, photos of damage on arrival, and the packing list.
 - Fragile items should be packed well no matter what; insurers may refuse claims for poor packing.
 
-FaBra's quality check photos at our China warehouse show the condition of your items before they ship. Ask our team if you want cover added to a large order.
+FaBraH's quality check photos at our China warehouse show the condition of your items before they ship. Ask our team if you want cover added to a large order.

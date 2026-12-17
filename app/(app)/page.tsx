@@ -68,7 +68,6 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">{BRAND.meaning}</p>
     </div>
   );
 }

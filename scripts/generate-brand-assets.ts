@@ -45,7 +45,7 @@ ${MARK_INNER}
 `;
 }
 
-/** Wordmark "FaBra" as outlined paths (Space Grotesk Bold, letter-spacing -0.03em). */
+/** Wordmark "FaBraH" as outlined paths (Space Grotesk Bold, letter-spacing -0.03em). */
 function wordmarkPath(fontSize: number, x: number, baseline: number, fill: string) {
   const fontFile = join(root, "node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff");
   const buf = readFileSync(fontFile);
@@ -53,7 +53,7 @@ function wordmarkPath(fontSize: number, x: number, baseline: number, fill: strin
   const tracking = -0.03 * fontSize;
   let cursor = x;
   const parts: string[] = [];
-  const text = "FaBra";
+  const text = "FaBraH";
   for (let i = 0; i < text.length; i++) {
     const glyph = font.charToGlyph(text[i]!);
     parts.push(glyph.getPath(cursor, baseline, fontSize).toPathData(2));
@@ -70,8 +70,8 @@ function lockupSvg(textFill: string) {
   const baseline = 60 + fontSize * 0.35; // optically centred cap height on the mark
   const wm = wordmarkPath(fontSize, markSize + gap, baseline, textFill);
   const width = Math.ceil(markSize + gap + wm.width + 4);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${markSize}" role="img" aria-label="FaBra">
-  <title>FaBra</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${markSize}" role="img" aria-label="FaBraH">
+  <title>FaBraH</title>
   <g>
 ${MARK_SVG.split("\n").filter((l) => l.trim().startsWith("<") && !l.includes("<svg") && !l.includes("</svg")).join("\n")}
   </g>

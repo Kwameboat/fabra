@@ -5,7 +5,7 @@ tags: tracking, delay, status
 sources: https://shippers.org.gh/
 ---
 
-Every FaBra order has a status timeline in the app, and we send a WhatsApp message at each main step: paid, bought, at our China warehouse, quality checked, shipped, arrived in Ghana, ready for pickup or out for delivery, delivered.
+Every FaBraH order has a status timeline in the app, and we send a WhatsApp message at each main step: paid, bought, at our China warehouse, quality checked, shipped, arrived in Ghana, ready for pickup or out for delivery, delivered.
 
 ## Common reasons for delay
 - The seller takes longer to dispatch (especially around Chinese New Year and the 618 and 11.11 sales).

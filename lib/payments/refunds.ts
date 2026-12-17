@@ -25,7 +25,7 @@ export class RefundError extends Error {
  * - none: money only, the order status doesn't change (extra payment, goodwill, after shipping).
  */
 export type RefundOutcome = "cancel" | "partial" | "none";
-/** original = back to the MoMo wallet or card through Paystack; credit = FaBra store credit. */
+/** original = back to the MoMo wallet or card through Paystack; credit = FaBraH store credit. */
 export type RefundMethod = "original" | "credit";
 
 export interface RefundRaw {

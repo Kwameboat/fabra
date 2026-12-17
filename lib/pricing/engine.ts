@@ -103,7 +103,7 @@ export function priceQuote(input: PricingInput): QuoteBreakdown {
   const lines: QuoteLine[] = [
     { code: "goods", label: "Item price", amountMinor: itemsGhs, estimated: false, note: `${priced.reduce((s, i) => s + i.quantity, 0)} item(s), converted from Chinese yuan` },
     { code: "china_delivery", label: "Delivery to our China warehouse", amountMinor: chinaDeliveryGhs, estimated: true, note: `${sellers} seller(s)` },
-    { code: "service_fee", label: "FaBra service fee", amountMinor: serviceFeeMinor, estimated: false },
+    { code: "service_fee", label: "FaBraH service fee", amountMinor: serviceFeeMinor, estimated: false },
     {
       code: "freight",
       label: method === "air" ? "Air freight to Ghana" : "Sea freight to Ghana",

@@ -146,7 +146,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           .filter((r) => r.status !== "failed")
           .map((r) => (
             <p key={r.id} className="text-muted-foreground" data-testid="refund-line">
-              Refund {formatMoney(r.amountMinor)} {r.toCredit ? "as FaBra credit" : "to your MoMo or card"} · {r.status === "processed" ? "done" : "in progress"}
+              Refund {formatMoney(r.amountMinor)} {r.toCredit ? "as FaBraH credit" : "to your MoMo or card"} · {r.status === "processed" ? "done" : "in progress"}
             </p>
           ))}
         <Link href={`/quotes/${order.quoteId}`} className="underline">

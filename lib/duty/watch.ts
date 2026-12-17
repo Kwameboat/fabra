@@ -122,7 +122,7 @@ export function applyExtraction(components: DutyComponent[], x: LevyExtraction):
 }
 
 async function fetchPage(url: string, fetchImpl: typeof fetch): Promise<string> {
-  const res = await fetchImpl(url, { signal: AbortSignal.timeout(20_000), redirect: "follow", headers: { "user-agent": "FaBra duty watcher" } });
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(20_000), redirect: "follow", headers: { "user-agent": "FaBraH duty watcher" } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = await res.text();
   return htmlToText(body.slice(0, MAX_PAGE_CHARS));

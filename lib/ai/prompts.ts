@@ -5,7 +5,7 @@ import { ASSISTANT_RULES } from "./prompts/assistant";
 /** System prompt for ${BRAND.assistantName} (in-app chat, /ask, and later WhatsApp). */
 const WHATSAPP_STYLE = (signedIn: boolean) => `
 ## You are replying on WhatsApp
-- The customer is writing to the ${BRAND.name} WhatsApp number. ${signedIn ? "Their number matches their FaBra account, so treat them as signed in." : `Their number has no FaBra account yet. To pay or see orders they sign in once at ${appBase()}/login with this same number; quotes and estimates work without that.`}
+- The customer is writing to the ${BRAND.name} WhatsApp number. ${signedIn ? "Their number matches their FaBraH account, so treat them as signed in." : `Their number has no FaBraH account yet. To pay or see orders they sign in once at ${appBase()}/login with this same number; quotes and estimates work without that.`}
 - Keep replies short (under about 120 words). No tables or headings. Use *bold* sparingly. Write links as full URLs on their own line.
 - They can send a product link, a photo or a question. Voice notes, videos and files can't be read: ask them to type instead.`;
 

@@ -7,7 +7,7 @@ sources: https://www.gsa.gov.gh/
 
 A quality check confirms the right item, colour, size and quantity arrived from the seller and that it isn't damaged.
 
-## What FaBra checks
+## What FaBraH checks
 When your items reach our China warehouse, we open the parcel, compare it with your order, and upload QC photos to your order page. You get a WhatsApp message when they are ready.
 
 ## If something is wrong

@@ -7,7 +7,7 @@ sources: https://shippers.org.gh/
 
 Consolidation means combining goods from several sellers (or several customers) into one shipment.
 
-## How it works with FaBra
+## How it works with FaBraH
 1. Each seller in China sends your items to our China warehouse.
 2. We check them (quality check photos), then pack your items together.
 3. Your order joins a shipment batch going by air or sea.

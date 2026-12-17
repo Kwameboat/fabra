@@ -11,5 +11,5 @@ sources: https://www.1688.com/, https://www.taobao.com/, https://www.aliexpress.
 - **Pinduoduo:** low-price marketplace, often group-buy discounts. Ships within China.
 - **AliExpress:** international retail; ships abroad directly, but prices are usually higher than 1688/Taobao.
 
-## How FaBra helps
-Most of these sellers don't ship to Ghana or accept Ghanaian payment. Paste the product link in FaBra: we translate it, quote the full price in cedis, buy it, check it at our warehouse and ship it to Ghana.
+## How FaBraH helps
+Most of these sellers don't ship to Ghana or accept Ghanaian payment. Paste the product link in FaBraH: we translate it, quote the full price in cedis, buy it, check it at our warehouse and ship it to Ghana.

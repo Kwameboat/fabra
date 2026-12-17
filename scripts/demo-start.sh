@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a full FaBra demo in mock mode: local Supabase (database + phone login), seed data, and the
+# Starts a full FaBraH demo in mock mode: local Supabase (database + phone login), seed data, and the
 # app on port 3000. Used by the Codespaces dev container; also works on any Linux box with Docker.
 # Real keys are never used: payments, WhatsApp, products, FX and the assistant are all mocks.
 set -euo pipefail
@@ -60,7 +60,7 @@ pkill -f "next start" 2>/dev/null || true
 nohup pnpm start -p 3000 >> "$LOG" 2>&1 &
 for _ in $(seq 1 60); do
   if curl -fsS -o /dev/null http://localhost:3000/; then
-    say "FaBra is running at $APP_URL (sign-in codes appear at $APP_URL/dev/inbox)"
+    say "FaBraH is running at $APP_URL (sign-in codes appear at $APP_URL/dev/inbox)"
     exit 0
   fi
   sleep 2

@@ -15,7 +15,7 @@ test("web app manifest is installable", async ({ request }) => {
   const res = await request.get("/manifest.webmanifest");
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
-  expect(manifest).toMatchObject({ short_name: "FaBra", display: "standalone", start_url: "/" });
+  expect(manifest).toMatchObject({ short_name: "FaBraH", display: "standalone", start_url: "/" });
   expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain("maskable");
 });
 

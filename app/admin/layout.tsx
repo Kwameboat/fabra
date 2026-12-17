@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { requireStaff } from "@/lib/auth/session";
 import { formatPhone } from "@/lib/phone";
 
-export const metadata = { title: { default: "Admin", template: "%s · FaBra admin" }, robots: { index: false } };
+export const metadata = { title: { default: "Admin", template: "%s · FaBraH admin" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const NAV = [

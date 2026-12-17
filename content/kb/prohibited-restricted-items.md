@@ -20,4 +20,4 @@ Some goods cannot be imported into Ghana at all; others need a permit or special
 - Used goods such as some used electronics and vehicles: age and other limits apply.
 - Telecom equipment may need approval.
 
-The exact rules change, so check the official sources. FaBra refuses items on its prohibited list and flags restricted ones before you pay. See the full list in the app under Prohibited items.
+The exact rules change, so check the official sources. FaBraH refuses items on its prohibited list and flags restricted ones before you pay. See the full list in the app under Prohibited items.

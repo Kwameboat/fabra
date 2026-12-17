@@ -20,4 +20,4 @@ You pay for whichever is higher: actual weight or volumetric weight. This is the
 - Combine small items in one well-filled box.
 - Light but bulky goods (pillows, plastic containers, toys) are often cheaper by sea.
 
-FaBra estimates weight from the product data when the seller doesn't give it. After your goods are weighed and measured at our China warehouse, the freight is checked again; if it is clearly higher than the estimate, a balance is added to your order.
+FaBraH estimates weight from the product data when the seller doesn't give it. After your goods are weighed and measured at our China warehouse, the freight is checked again; if it is clearly higher than the estimate, a balance is added to your order.

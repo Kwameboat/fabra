@@ -42,7 +42,7 @@ export class MockOtpSender implements OtpSender {
   constructor(private readonly sink: MockOtpSink) {}
 
   async send(phoneE164: string, code: string): Promise<OtpSendResult> {
-    const body = `${code} is your FaBra verification code. For your security, do not share this code.`;
+    const body = `${code} is your FaBraH verification code. For your security, do not share this code.`;
     await this.sink({ phoneE164, code, body });
     logger.info({ phone: phoneE164 }, "Mock OTP recorded in dev inbox");
     return { channel: "mock" };

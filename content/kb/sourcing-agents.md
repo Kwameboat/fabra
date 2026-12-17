@@ -17,4 +17,4 @@ A sourcing or buying agent finds suppliers, negotiates, pays them in China, chec
 - Who is responsible if goods are wrong or damaged?
 - How do you pay suppliers, and what exchange rate do you use?
 
-FaBra works like a buying service in an app: an itemised cedi quote (item, China delivery, service fee, freight, duty, payment fee), payment by MoMo or card, QC photos and WhatsApp updates.
+FaBraH works like a buying service in an app: an itemised cedi quote (item, China delivery, service fee, freight, duty, payment fee), payment by MoMo or card, QC photos and WhatsApp updates.

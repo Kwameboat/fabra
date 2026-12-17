@@ -5,7 +5,7 @@ tags: fx, exchange rate, cedi, yuan, dollar
 sources: https://www.bog.gov.gh/
 ---
 
-Products on Chinese sites are priced in yuan (CNY); international freight is often priced in US dollars. FaBra converts both to cedis (GHS).
+Products on Chinese sites are priced in yuan (CNY); international freight is often priced in US dollars. FaBraH converts both to cedis (GHS).
 
 ## In your quote
 - The rate we use includes a small margin to cover currency costs.

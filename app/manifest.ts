@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Paste a link", url: "/?focus=link" },
       { name: "Shipping calculator", url: "/ship" },
-      { name: "Ask FaBra", url: "/ask" },
+      { name: "Ask FaBraH", url: "/ask" },
     ],
   };
 }

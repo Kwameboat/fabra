@@ -6,7 +6,7 @@ sources: https://www.ghanapost.com.gh/
 ---
 
 When your order arrives in Ghana and clears customs, you can:
-- **Collect it** from a FaBra pickup point (free). We send a WhatsApp message with the address when it is ready.
+- **Collect it** from a FaBraH pickup point (free). We send a WhatsApp message with the address when it is ready.
 - **Have it delivered** to your address. The delivery fee depends on your region and is shown at checkout.
 
 ## Tips

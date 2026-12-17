@@ -99,7 +99,7 @@ describe.skipIf(!url)("WhatsApp inbound assistant", async () => {
     expect(next.conversationId).toBe(r.conversationId);
   });
 
-  it("treats a number with a FaBra account as that signed-in customer and quotes a pasted link", async () => {
+  it("treats a number with a FaBraH account as that signed-in customer and quotes a pasted link", async () => {
     const r = await say(CUSTOMER, "https://detail.1688.com/offer/624596478123.html");
     expect(r.status).toBe("answered");
     expect(r.reply!.user_id).toBe(U);
@@ -117,9 +117,9 @@ describe.skipIf(!url)("WhatsApp inbound assistant", async () => {
     const [m] = await sql`select content from public.messages where conversation_id = ${quiet.conversationId} and role = 'user' order by created_at desc limit 1`;
     expect(m!.content).toBe("hello? anyone there");
 
-    const nid = await inbound.staffReply(quiet.conversationId!, "Hi, this is Ama from FaBra. How can I help?", STAFF);
+    const nid = await inbound.staffReply(quiet.conversationId!, "Hi, this is Ama from FaBraH. How can I help?", STAFF);
     const [n] = await sql`select template, body, to_phone from public.notifications where id = ${nid}`;
-    expect(n).toEqual({ template: "text", body: "Hi, this is Ama from FaBra. How can I help?", to_phone: CUSTOMER });
+    expect(n).toEqual({ template: "text", body: "Hi, this is Ama from FaBraH. How can I help?", to_phone: CUSTOMER });
     const [staffMsg] = await sql`select staff_id from public.messages where conversation_id = ${quiet.conversationId} order by created_at desc limit 1`;
     expect(staffMsg!.staff_id).toBe(STAFF);
 

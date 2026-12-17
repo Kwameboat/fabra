@@ -15,7 +15,7 @@ All goods entering Ghana must be declared to the Customs Division of the Ghana R
 5. **Examination:** some shipments are physically inspected or scanned.
 6. **Release:** goods are released and can be collected.
 
-## With FaBra
-For orders through FaBra, our team handles clearing as part of the service; the estimated duty is shown as its own line in your quote.
+## With FaBraH
+For orders through FaBraH, our team handles clearing as part of the service; the estimated duty is shown as its own line in your quote.
 
 For your own large imports, use a licensed customs broker (clearing agent). This is general information, not legal or tax advice.

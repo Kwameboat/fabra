@@ -80,9 +80,9 @@ test("tour", async ({ page, browser }) => {
   await expect(page.locator('[data-role="assistant"]').last()).toContainText(/volumetric/i, { timeout: 20_000 });
   await shot(page, "11-assistant-ask");
   await page.goto("/");
-  await page.getByRole("button", { name: "Chat with FaBra Assistant" }).click();
-  const dialog = page.getByRole("dialog", { name: "FaBra Assistant" });
-  await dialog.getByLabel("Message FaBra Assistant").fill("How much to send 2 fridges from Dubai to Kumasi?");
+  await page.getByRole("button", { name: "Chat with FaBraH Assistant" }).click();
+  const dialog = page.getByRole("dialog", { name: "FaBraH Assistant" });
+  await dialog.getByLabel("Message FaBraH Assistant").fill("How much to send 2 fridges from Dubai to Kumasi?");
   await dialog.getByRole("button", { name: "Send message" }).click();
   await expect(dialog.locator('[data-role="assistant"]').last()).toContainText(/GH₵/, { timeout: 20_000 });
   await page.screenshot({ path: "screenshots/12-assistant-chat.png", animations: "disabled" });

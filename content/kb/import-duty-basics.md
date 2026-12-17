@@ -17,4 +17,4 @@ Import charges in Ghana depend on the type of goods (HS code), their value and w
 - Customs may value goods higher than the invoice if it looks too low.
 - Rates and levies change with the national budget.
 
-FaBra estimates duty per product category and shows it as a separate line in your quote. For exact figures for your goods, check the GRA tariff or ask a licensed customs broker.
+FaBraH estimates duty per product category and shows it as a separate line in your quote. For exact figures for your goods, check the GRA tariff or ask a licensed customs broker.

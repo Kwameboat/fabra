@@ -225,7 +225,7 @@ export const TOOLS = [
   }),
   define({
     name: "search_knowledge_base",
-    description: "Search FaBra's reviewed articles about shipping, customs, duty, buying from China, payments and selling in Ghana. Use before answering any factual question.",
+    description: "Search FaBraH's reviewed articles about shipping, customs, duty, buying from China, payments and selling in Ghana. Use before answering any factual question.",
     schema: z.object({ query: z.string().min(2).max(300), category: z.string().max(40).optional() }),
     async run({ query, category }) {
       const hits = await searchKnowledge(query, { category, limit: 6 });

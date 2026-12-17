@@ -34,7 +34,7 @@ const elimPlatform = (p: string) => {
 
 /**
  * Elim Order API: previews each marketplace order (price + availability), then creates it with an
- * idempotency key so a retry never buys twice. Payment comes from the FaBra wallet at Elim:
+ * idempotency key so a retry never buys twice. Payment comes from the FaBraH wallet at Elim:
  * automatically only when ELIM_AUTO_PAY is on AND the previewed goods cost is within the tolerance
  * of what we quoted; otherwise staff approve it in the Elim dashboard.
  */

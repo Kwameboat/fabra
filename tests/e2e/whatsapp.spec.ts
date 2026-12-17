@@ -13,7 +13,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("a customer writes to FaBra on WhatsApp and the assistant answers", async ({ page }) => {
+test("a customer writes to FaBraH on WhatsApp and the assistant answers", async ({ page }) => {
   await page.goto("/dev/inbox");
   await page.getByLabel("From number").fill(PHONE);
   await page.getByRole("textbox", { name: "Message", exact: true }).fill("How is sea freight charged per CBM?");

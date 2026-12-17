@@ -1,4 +1,4 @@
-/** FaBra Assistant against a real, seeded Postgres with the offline mock model. */
+/** FaBraH Assistant against a real, seeded Postgres with the offline mock model. */
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ const U = "abababab-abab-4bab-8bab-abababababab";
 const OTHER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd";
 const STAFF = "efefefef-efef-4fef-8fef-efefefefefef";
 
-describe.skipIf(!url)("FaBra Assistant", async () => {
+describe.skipIf(!url)("FaBraH Assistant", async () => {
   const sql = postgres(url ?? "", { max: 1, types: { bigint: { to: 20, from: [20], parse: (x: string) => Number(x), serialize: (x: number) => String(x) } } });
   const { chat, conversationMessages, rateMessage, setConversationPhone, ConversationNotFoundError } = await import("@/lib/ai/agent");
   const { ChatLimitError, CHAT_LIMITS } = await import("@/lib/ai/limits");

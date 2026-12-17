@@ -6,7 +6,7 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-        <Link href="/" aria-label="FaBra home" className="flex min-h-11 items-center">
+        <Link href="/" aria-label="FaBraH home" className="flex min-h-11 items-center">
           <Logo size={30} />
         </Link>
         <nav className="flex items-center gap-1">

@@ -21,7 +21,7 @@ export function SendCodeForm({ next }: { next: string }) {
         <input type="checkbox" name="consent" required className="mt-1 size-5 accent-ink" />
         <span>
           I agree to the <Link href="/terms" className="underline">Terms</Link> and{" "}
-          <Link href="/privacy" className="underline">Privacy Policy</Link>, and to FaBra storing my phone number to manage my orders.
+          <Link href="/privacy" className="underline">Privacy Policy</Link>, and to FaBraH storing my phone number to manage my orders.
         </span>
       </label>
       {state.error ? (

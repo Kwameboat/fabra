@@ -13,5 +13,5 @@ A clearing agent (licensed customs broker) prepares and submits your customs dec
 - Ask how they will value and classify your goods. Avoid anyone who suggests under-declaring to "save" duty: goods can be seized and penalties are heavy.
 - Get receipts for official payments.
 
-## Do I need one with FaBra?
-No. When you buy through FaBra, clearing at our consolidated shipment level is part of the service. You only need your own agent for shipments you import yourself.
+## Do I need one with FaBraH?
+No. When you buy through FaBraH, clearing at our consolidated shipment level is part of the service. You only need your own agent for shipments you import yourself.

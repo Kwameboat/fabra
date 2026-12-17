@@ -12,4 +12,4 @@ sources: https://www.ghanaports.gov.gh/, https://shippers.org.gh/
 ## Charges you may meet
 Port or terminal handling, storage (demurrage) if goods sit too long after free days, shipping line charges and examination fees. [VERIFY current free-day periods and charges with the port and shipping line.]
 
-Collecting promptly avoids storage charges. FaBra collects consolidated shipments and brings your items to our pickup points or delivers them.
+Collecting promptly avoids storage charges. FaBraH collects consolidated shipments and brings your items to our pickup points or delivers them.

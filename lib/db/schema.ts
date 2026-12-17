@@ -1,5 +1,5 @@
 /**
- * FaBra database schema (Drizzle ORM, Postgres on Supabase).
+ * FaBraH database schema (Drizzle ORM, Postgres on Supabase).
  *
  * Conventions
  * - Money is always an integer in minor units (pesewas for GHS, fen for CNY, cents for USD)
@@ -648,7 +648,7 @@ export const messages = pgTable(
   ],
 ).enableRLS();
 
-/** Messages customers send to the FaBra WhatsApp number (one row per Meta message id, so re-deliveries are ignored). */
+/** Messages customers send to the FaBraH WhatsApp number (one row per Meta message id, so re-deliveries are ignored). */
 export const whatsappInbound = pgTable(
   "whatsapp_inbound",
   {
@@ -854,7 +854,7 @@ export const prohibitedItems = pgTable(
 ).enableRLS();
 
 // ---------------------------------------------------------------------------
-// FaBra Assistant knowledge base
+// FaBraH Assistant knowledge base
 // ---------------------------------------------------------------------------
 
 /** Embedding dimensions; must match OPENROUTER_EMBEDDING_MODEL (see docs/decisions.md). */

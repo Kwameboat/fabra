@@ -5,7 +5,7 @@ tags: pricing, margin, landed cost, profit
 sources: 
 ---
 
-Your **landed cost** is everything it costs to get one item into your hands in Ghana: item price, China delivery, service fee, freight, duty, payment fee and local delivery. FaBra's quote shows these lines.
+Your **landed cost** is everything it costs to get one item into your hands in Ghana: item price, China delivery, service fee, freight, duty, payment fee and local delivery. FaBraH's quote shows these lines.
 
 ## Set your selling price
 1. Landed cost per unit = total quote ÷ number of units.

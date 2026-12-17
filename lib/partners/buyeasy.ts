@@ -24,7 +24,7 @@ const marketplace = (p: string): keyof typeof CREATE_PATH => {
 /**
  * BuyEasy OPEN API: Taobao/Tmall and 1688 ordering for cross-border businesses. Auth is a Bearer token
  * plus the app_key query parameter; bodies are multipart form fields holding JSON. BuyEasy publishes
- * no status webhook, so progress is read from their dashboard and staff update FaBra by hand.
+ * no status webhook, so progress is read from their dashboard and staff update FaBraH by hand.
  */
 export class BuyEasyPartner implements PurchasingPartner {
   readonly name = "buyeasy" as const;
@@ -58,7 +58,7 @@ export class BuyEasyPartner implements PurchasingPartner {
       if (!id) throw new PartnerError("BuyEasy did not return an order id.");
       ids.push(id);
     }
-    return { partnerOrderId: ids.join(","), note: "Pay and track these orders in the BuyEasy dashboard, then update FaBra." };
+    return { partnerOrderId: ids.join(","), note: "Pay and track these orders in the BuyEasy dashboard, then update FaBraH." };
   }
 
   async getStatus(): Promise<PartnerStatus> {

@@ -18,7 +18,7 @@ test("paste a 1688 link, pick options and get an itemised GHS quote", async ({ p
   await page.getByRole("button", { name: "Get my price in GHS" }).click();
 
   await expect(page).toHaveURL(/\/quotes\/[0-9a-f-]{36}$/);
-  for (const label of ["Item price", "Delivery to our China warehouse", "FaBra service fee", "Air freight to Ghana", "Customs duty and taxes (estimate)"]) {
+  for (const label of ["Item price", "Delivery to our China warehouse", "FaBraH service fee", "Air freight to Ghana", "Customs duty and taxes (estimate)"]) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(page.getByTestId("quote-total")).toContainText("GH₵");

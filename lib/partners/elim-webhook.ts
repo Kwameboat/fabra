@@ -37,7 +37,7 @@ export interface ElimWebhookResult {
 }
 
 /**
- * Elim order/payment updates. Recorded once per event id; the matching FaBra order gets a timeline
+ * Elim order/payment updates. Recorded once per event id; the matching FaBraH order gets a timeline
  * note, and when every marketplace order is paid the order moves to Purchased (customer gets the
  * usual WhatsApp update). Problems are only noted: staff decide what to do.
  */

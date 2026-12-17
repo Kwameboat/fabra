@@ -93,7 +93,7 @@ export async function refundIssuedMessage(orderId: string, amountMinor: number, 
     userId: order.userId,
     orderId,
     template: "refund_issued",
-    params: { amount: `${formatMoney(amountMinor)}${toCredit ? " as FaBra credit" : ""}`, order: orderNumberLabel(order.number) },
+    params: { amount: `${formatMoney(amountMinor)}${toCredit ? " as FaBraH credit" : ""}`, order: orderNumberLabel(order.number) },
     buttonUrlSuffix: `orders/${orderId}`,
   };
 }

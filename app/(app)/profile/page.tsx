@@ -22,7 +22,7 @@ export default async function ProfilePage() {
         <p className="text-lg font-semibold">{formatPhone(user.phone)}</p>
         {credit > 0 ? (
           <p className="text-sm" data-testid="credit-balance">
-            FaBra credit: <strong>{formatMoney(credit)}</strong> (used automatically at checkout if you choose)
+            FaBraH credit: <strong>{formatMoney(credit)}</strong> (used automatically at checkout if you choose)
           </p>
         ) : null}
         <div className="flex gap-4 text-sm">

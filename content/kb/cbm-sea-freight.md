@@ -17,4 +17,4 @@ Many lines charge the higher of volume in CBM and weight in tonnes (1 tonne coun
 Consolidators often have a minimum of about [VERIFY] 0.1–0.5 CBM per shipment. Small parcels may cost almost the same as the minimum.
 
 ## What else adds to the cost
-Port charges at Tema, clearing and handling, and local delivery. FaBra quotes include freight to our Ghana pickup point; duty is shown as its own line.
+Port charges at Tema, clearing and handling, and local delivery. FaBraH quotes include freight to our Ghana pickup point; duty is shown as its own line.

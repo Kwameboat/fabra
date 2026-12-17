@@ -7,7 +7,7 @@ import { server } from "../msw/server";
 
 const ELIM = "https://elim.test/api";
 const BE = "https://buyeasy.test";
-const warehouse = { name: "FaBra c/o Forwarder", phone: "13800000000", province: "广东省", city: "广州市", district: "白云区", address: "1 Test Rd", postcode: "510000" };
+const warehouse = { name: "FaBraH c/o Forwarder", phone: "13800000000", province: "广东省", city: "广州市", district: "白云区", address: "1 Test Rd", postcode: "510000" };
 const order = (lines: PartnerOrderPayload["lines"]): PartnerOrderPayload => ({ orderId: "o-1", orderNumber: "FB-100001", shippingMethod: "air", warehouse, lines });
 const bag = { platform: "1688", productId: "624596478123", skuId: "111", quantity: 2, title: "Bag", unitPriceFen: 3500 };
 const tee = { platform: "tmall", productId: "681234567890", skuId: "5001", quantity: 1, title: "Tee", unitPriceFen: 3150 };

@@ -1,11 +1,11 @@
 ---
-title: Paying with mobile money or card on FaBra
+title: Paying with mobile money or card on FaBraH
 category: payments
 tags: momo, mobile money, mtn, telecel, airteltigo, card, paystack
 sources: https://paystack.com/gh
 ---
 
-FaBra uses Paystack for payments. You can pay with:
+FaBraH uses Paystack for payments. You can pay with:
 - MTN Mobile Money
 - Telecel Cash
 - AirtelTigo Money

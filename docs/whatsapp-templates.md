@@ -44,7 +44,7 @@ Parameters sent by the app (`lib/auth/otp/senders.ts`): body `{{1}}` = code, but
 Body:
 
 ```text
-Hi! We've received your payment of {{1}} for FaBra order {{2}}. We'll buy your items from the seller and keep you posted here. Your receipt: {{3}}
+Hi! We've received your payment of {{1}} for FaBraH order {{2}}. We'll buy your items from the seller and keep you posted here. Your receipt: {{3}}
 ```
 
 Parameters: `{{1}}` = amount, `{{2}}` = order, `{{3}}` = receiptUrl
@@ -140,7 +140,7 @@ Button: **Visit website** (dynamic URL) "View order", URL `https://fabra.example
 Body:
 
 ```text
-Order {{1}} has been delivered. Thank you for using FaBra! Reply here if anything is wrong.
+Order {{1}} has been delivered. Thank you for using FaBraH! Reply here if anything is wrong.
 ```
 
 Parameters: `{{1}}` = order
@@ -176,7 +176,7 @@ Button: **Visit website** (dynamic URL) "View order", URL `https://fabra.example
 Body:
 
 ```text
-Hi {{1}}, here is your FaBra shipping quote for {{2}}: {{3}}. To book, pay {{4}} with MoMo or card using the button below.
+Hi {{1}}, here is your FaBraH shipping quote for {{2}}: {{3}}. To book, pay {{4}} with MoMo or card using the button below.
 ```
 
 Parameters: `{{1}}` = name, `{{2}}` = route, `{{3}}` = quote, `{{4}}` = amount
@@ -188,7 +188,7 @@ Button: **Visit website** (dynamic URL) "Pay and book", URL `https://fabra.examp
 Body:
 
 ```text
-Your FaBra quote of {{1}} expires in about 2 hours. Pay now to lock the price.
+Your FaBraH quote of {{1}} expires in about 2 hours. Pay now to lock the price.
 ```
 
 Parameters: `{{1}}` = amount

@@ -64,7 +64,7 @@ export async function deleteAccount(userId: string): Promise<void> {
       .limit(1);
     if (open.length) throw new AccountError("You have orders in progress. You can delete your account once they're delivered or refunded.");
     // Store credit is money we owe: it has to be refunded (by staff) before the account goes.
-    if ((await lockCredits(tx, userId)) > 0) throw new AccountError("You still have FaBra store credit. Please contact us to get it refunded before deleting your account.");
+    if ((await lockCredits(tx, userId)) > 0) throw new AccountError("You still have FaBraH store credit. Please contact us to get it refunded before deleting your account.");
 
     const unpaid = await tx
       .update(schema.orders)

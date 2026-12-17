@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* FaBra theme tokens (keep in sync with lib/brand.ts). */
+/* FaBraH theme tokens (keep in sync with lib/brand.ts). */
 @theme {
   --color-ink: #161616;
   --color-kente-gold: #e9a800;

@@ -44,7 +44,7 @@ const serverSchema = z.object({
   ELIM_API_URL: z.string().default(""),
   ELIM_API_KEY: z.string().default(""),
   ELIM_WEBHOOK_SECRET: z.string().default(""),
-  /** true = Elim pays sellers from the FaBra wallet as soon as the order is created. */
+  /** true = Elim pays sellers from the FaBraH wallet as soon as the order is created. */
   ELIM_AUTO_PAY: z.preprocess((v) => v === "true" || v === true, z.boolean()).default(false),
   /** BuyEasy (open.buyeasyapi.com) */
   BUYEASY_API_URL: z.string().default("https://api.buyeasysaas.com"),

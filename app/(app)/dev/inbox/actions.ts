@@ -7,7 +7,7 @@ import { publish } from "@/lib/jobs";
 import { toE164 } from "@/lib/phone";
 import { recordInbound } from "@/lib/whatsapp/inbound";
 
-/** Dev only: pretend a customer wrote to the FaBra WhatsApp number (same path as the real webhook). */
+/** Dev only: pretend a customer wrote to the FaBraH WhatsApp number (same path as the real webhook). */
 export async function simulateInbound(fd: FormData) {
   if (!devToolsEnabled()) throw new Error("Not available");
   const phone = toE164(String(fd.get("phone") ?? ""));

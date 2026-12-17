@@ -279,7 +279,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 </select>
                 <select name="method" aria-label="Refund to" defaultValue="original" className={`${field} w-full`}>
                   <option value="original">Back to MoMo / card (Paystack)</option>
-                  <option value="credit">As FaBra store credit</option>
+                  <option value="credit">As FaBraH store credit</option>
                 </select>
               </ActionForm>
             ) : null}

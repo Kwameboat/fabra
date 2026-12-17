@@ -18,6 +18,6 @@ Air freight is faster and costs more per kilo. Sea freight is slower and much ch
 - Sea is charged by volume (CBM) with a minimum, so it pays off once you fill a reasonable space.
 
 ## A simple rule
-Work out both prices. FaBra quotes show air and sea side by side, using the higher of actual weight and volumetric weight for air, and volume (CBM) for sea. If the sea price is less than about half the air price and you can wait, sea usually wins.
+Work out both prices. FaBraH quotes show air and sea side by side, using the higher of actual weight and volumetric weight for air, and volume (CBM) for sea. If the sea price is less than about half the air price and you can wait, sea usually wins.
 
 Transit times are estimates; ports, customs inspections and holidays can add delays.

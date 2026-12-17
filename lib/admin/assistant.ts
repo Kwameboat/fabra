@@ -104,7 +104,7 @@ export async function draftArticleFromGap(gapId: string, userId: string): Promis
       {
         role: "system",
         content:
-          "You write short help articles for FaBra, a Ghanaian app for buying from China and shipping to Ghana. Write in plain English for Ghanaian traders, in markdown with a # title, short paragraphs and steps. Never state rates, fees, duty percentages, limits or deadlines as facts: write [VERIFY] next to any figure. End with a list of official sources to check (e.g. Ghana Revenue Authority, Ghana Shippers' Authority, Bank of Ghana, Registrar of Companies).",
+          "You write short help articles for FaBraH, a Ghanaian app for buying from China and shipping to Ghana. Write in plain English for Ghanaian traders, in markdown with a # title, short paragraphs and steps. Never state rates, fees, duty percentages, limits or deadlines as facts: write [VERIFY] next to any figure. End with a list of official sources to check (e.g. Ghana Revenue Authority, Ghana Shippers' Authority, Bank of Ghana, Registrar of Companies).",
       },
       { role: "user", content: `Write a draft article answering this customer question.\nQuestion: ${gap.question}` },
     ],

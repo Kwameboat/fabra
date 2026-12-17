@@ -12,6 +12,6 @@ Incoterms are standard trade terms that say who pays for and is responsible for 
 - **CIF (Cost, Insurance and Freight):** the seller pays freight and basic insurance to the Ghana port. You pay port charges, duty, clearing and delivery.
 - **DDP (Delivered Duty Paid):** the seller handles everything including duty. Be careful: very cheap "DDP to Ghana" offers sometimes rely on under-declaring goods, which can get them seized.
 
-Domestic marketplace prices on 1688 and Taobao are usually just the item price in China, with delivery to a Chinese address. FaBra adds the rest in your quote.
+Domestic marketplace prices on 1688 and Taobao are usually just the item price in China, with delivery to a Chinese address. FaBraH adds the rest in your quote.
 
 The official rules are published by the International Chamber of Commerce (ICC Incoterms 2020).

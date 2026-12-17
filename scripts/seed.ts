@@ -28,7 +28,7 @@ export const PRICING_DEFAULTS: { key: string; value: unknown; description: strin
   { key: "min_service_fee_minor", value: 3000, description: "Minimum service fee in pesewas (GH₵30). PLACEHOLDER." },
   { key: "china_delivery_default_cny_minor", value: 1000, description: "Default China domestic shipping per seller (¥10). PLACEHOLDER." },
   { key: "payment_fee_bps", value: 195, description: "Paystack local fee passed on to the customer (195 = 1.95%). Verify current Paystack Ghana pricing." },
-  { key: "payment_fee_mode", value: "pass_on", description: "pass_on = customer pays the fee; absorb = FaBra absorbs it." },
+  { key: "payment_fee_mode", value: "pass_on", description: "pass_on = customer pays the fee; absorb = FaBraH absorbs it." },
   { key: "round_total_to_minor", value: 100, description: "Round quote totals up to the nearest GH₵1." },
   { key: "min_order_value_minor", value: 20000, description: "Minimum order value (GH₵200). PLACEHOLDER." },
   { key: "weight_tolerance_bps", value: 1000, description: "Actual weight may exceed estimate by 10% before a balance is raised. PLACEHOLDER." },
@@ -115,8 +115,8 @@ const PROHIBITED = [
 ];
 
 const PICKUP_LOCATIONS = [
-  { name: "FaBra Accra Hub (placeholder)", region: "Greater Accra", city: "Accra", address: "Set real address before launch", hours: "Mon–Sat 9am–6pm" },
-  { name: "FaBra Kumasi Hub (placeholder)", region: "Ashanti", city: "Kumasi", address: "Set real address before launch", hours: "Mon–Sat 9am–6pm" },
+  { name: "FaBraH Accra Hub (placeholder)", region: "Greater Accra", city: "Accra", address: "Set real address before launch", hours: "Mon–Sat 9am–6pm" },
+  { name: "FaBraH Kumasi Hub (placeholder)", region: "Ashanti", city: "Kumasi", address: "Set real address before launch", hours: "Mon–Sat 9am–6pm" },
 ];
 
 async function main() {
@@ -185,7 +185,7 @@ async function main() {
       end if;
     end $$`),
   );
-  await db.execute(sql`update public.users set role = 'admin', name = coalesce(name, 'FaBra Admin'), consent_at = coalesce(consent_at, now()) where phone = ${ADMIN_PHONE}`);
+  await db.execute(sql`update public.users set role = 'admin', name = coalesce(name, 'FaBraH Admin'), consent_at = coalesce(consent_at, now()) where phone = ${ADMIN_PHONE}`);
 
   await seedKnowledgeBase(db);
 

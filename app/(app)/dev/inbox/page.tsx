@@ -20,8 +20,8 @@ export default async function DevInboxPage() {
       <h1 className="text-2xl font-bold">Dev WhatsApp inbox</h1>
       <p className="text-sm text-muted-foreground">Mock mode: nothing is really sent. Newest first.</p>
       <Card>
-        <form action={simulateInbound} className="space-y-2" aria-label="Message FaBra on WhatsApp">
-          <p className="text-sm font-semibold">Write to FaBra on WhatsApp (as a customer)</p>
+        <form action={simulateInbound} className="space-y-2" aria-label="Message FaBraH on WhatsApp">
+          <p className="text-sm font-semibold">Write to FaBraH on WhatsApp (as a customer)</p>
           <Input name="phone" defaultValue="+233241234567" aria-label="From number" required />
           <Input name="text" placeholder="Paste a product link or ask a question" aria-label="Message" required />
           <Button type="submit" size="sm">Send</Button>

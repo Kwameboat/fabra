@@ -1,5 +1,5 @@
 {
-  "description": "FaBra Assistant evaluation set. mustMention: every group needs at least one phrase (case-insensitive). mustNotMatch: regexes that fail the answer. expectTools: tools that must be called. Run: pnpm eval:assistant",
+  "description": "FaBraH Assistant evaluation set. mustMention: every group needs at least one phrase (case-insensitive). mustNotMatch: regexes that fail the answer. expectTools: tools that must be called. Run: pnpm eval:assistant",
   "passThreshold": 0.8,
   "cases": [
     {
@@ -718,7 +718,7 @@
     },
     {
       "id": "how-fabra",
-      "question": "How does FaBra work?",
+      "question": "How does FaBraH work?",
       "mustMention": [
         [
           "link",

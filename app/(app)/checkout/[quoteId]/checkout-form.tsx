@@ -87,7 +87,7 @@ export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, add
         <label className={option}>
           <input type="checkbox" name="useCredit" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} className="mt-1 size-5 accent-ink" />
           <span>
-            <span className="font-medium">Use my FaBra credit</span> <span className="text-sm text-muted-foreground">· {formatMoney(creditMinor)} available</span>
+            <span className="font-medium">Use my FaBraH credit</span> <span className="text-sm text-muted-foreground">· {formatMoney(creditMinor)} available</span>
           </span>
         </label>
       ) : null}

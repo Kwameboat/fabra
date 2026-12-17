@@ -1,5 +1,5 @@
 ---
-title: How FaBra works, step by step
+title: How FaBraH works, step by step
 category: buying
 tags: fabra, how it works, quote, pay
 sources: 
