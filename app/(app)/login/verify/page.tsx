@@ -13,7 +13,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   if (!phone) redirect("/login");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Enter your code</h1>
+      <h1 className="text-3xl font-bold">Enter your code</h1>
       <p className="text-muted-foreground">We sent a code to {formatPhone(phone)} on WhatsApp.</p>
       <Card>
         <VerifyForm phone={phone} next={safeNext(next)} />

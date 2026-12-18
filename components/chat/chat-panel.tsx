@@ -193,7 +193,7 @@ export function ChatPanel({ assistantName, suggestions = [], className, autoSend
         ) : null}
         <div className="flex items-end gap-2">
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" id="chat-photo" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
-          <label htmlFor="chat-photo" className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-white" title="Send a photo">
+          <label htmlFor="chat-photo" className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-input bg-white" title="Send a photo">
             <Camera className="size-5" aria-hidden />
             <span className="sr-only">Send a photo</span>
           </label>
@@ -213,7 +213,7 @@ export function ChatPanel({ assistantName, suggestions = [], className, autoSend
             rows={1}
             maxLength={4000}
             placeholder="Ask anything or paste a link"
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-md border border-input bg-white px-3 py-2.5 text-base"
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-input bg-white px-3 py-2.5 text-base"
           />
           <Button type="submit" size="icon" disabled={busy || (!text.trim() && !photo)} aria-label="Send message">
             <Send aria-hidden />
@@ -316,7 +316,7 @@ function PhoneUnlock({ conversationId, onDone }: { conversationId: string; onDon
         Your WhatsApp number
       </label>
       <div className="flex gap-2">
-        <input id="unlock-phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="024 123 4567" className="min-h-11 flex-1 rounded-md border px-3" />
+        <input id="unlock-phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="024 123 4567" className="min-h-11 flex-1 rounded-xl border px-3" />
         <Button type="submit">Continue</Button>
       </div>
       {err ? <p className="text-destructive">{err}</p> : null}

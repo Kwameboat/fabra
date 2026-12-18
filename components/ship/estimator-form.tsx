@@ -46,7 +46,7 @@ const METHODS = [
   ["sea_fcl_40", "Sea, full 40ft container"],
 ] as const;
 
-const field = "h-12 w-full rounded-md border border-input bg-white px-3 text-base";
+const field = "h-12 w-full rounded-xl border border-input bg-white px-3 text-base";
 let nextKey = 1;
 const emptyRow = (): Row => ({ key: nextKey++, label: "Box", lengthCm: "", widthCm: "", heightCm: "", weightKg: "", quantity: "1" });
 
@@ -172,14 +172,14 @@ export function EstimatorForm({
         <div className="flex gap-4 text-sm">
           <label className="flex items-center gap-2">
             Sizes in
-            <select className="h-11 rounded-md border border-input bg-white px-2" value={lengthUnit} onChange={(e) => setLengthUnit(e.target.value as "cm" | "in")} aria-label="Size unit">
+            <select className="h-11 rounded-xl border border-input bg-white px-2" value={lengthUnit} onChange={(e) => setLengthUnit(e.target.value as "cm" | "in")} aria-label="Size unit">
               <option value="cm">cm</option>
               <option value="in">inches</option>
             </select>
           </label>
           <label className="flex items-center gap-2">
             Weight in
-            <select className="h-11 rounded-md border border-input bg-white px-2" value={weightUnit} onChange={(e) => setWeightUnit(e.target.value as "kg" | "lb")} aria-label="Weight unit">
+            <select className="h-11 rounded-xl border border-input bg-white px-2" value={weightUnit} onChange={(e) => setWeightUnit(e.target.value as "kg" | "lb")} aria-label="Weight unit">
               <option value="kg">kg</option>
               <option value="lb">lb</option>
             </select>
@@ -187,7 +187,7 @@ export function EstimatorForm({
         </div>
         <ul className="space-y-3">
           {rows.map((r, i) => (
-            <li key={r.key} className="space-y-2 rounded-md border p-3" data-testid="package-row">
+            <li key={r.key} className="space-y-2 rounded-xl border p-3" data-testid="package-row">
               <div className="flex items-center justify-between">
                 <span className="font-medium">
                   {i + 1}. {r.label}
@@ -271,7 +271,7 @@ export function EstimatorForm({
       </Card>
 
       {state.error ? (
-        <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-xl border border-destructive p-3 text-sm text-destructive">
           {state.error}
         </p>
       ) : null}

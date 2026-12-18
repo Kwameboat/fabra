@@ -16,7 +16,7 @@ export default async function ProfilePage() {
   const [addresses, credit] = await Promise.all([listAddresses(user.id), creditBalance(user.id)]);
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Profile</h1>
+      <h1 className="text-3xl font-bold">Profile</h1>
       <Card className="space-y-1">
         <p className="text-sm text-muted-foreground">Signed in as</p>
         <p className="text-lg font-semibold">{formatPhone(user.phone)}</p>
@@ -28,6 +28,9 @@ export default async function ProfilePage() {
         <div className="flex gap-4 text-sm">
           <Link href="/orders" className="underline">
             My orders
+          </Link>
+          <Link href="/install" className="underline">
+            Get the app
           </Link>
           {user.role !== "customer" ? (
             <Link href="/admin" className="font-medium underline">
@@ -55,7 +58,7 @@ export default async function ProfilePage() {
         {addresses.length === 0 ? <p className="text-sm text-muted-foreground">No addresses yet. You can also add one at checkout.</p> : null}
         <ul className="space-y-2">
           {addresses.map((a) => (
-            <li key={a.id} className="rounded-md border p-3 text-sm">
+            <li key={a.id} className="rounded-xl border p-3 text-sm">
               <p className="font-medium">
                 {a.label ?? a.city}
                 {a.isDefault ? <span className="ml-2 rounded bg-secondary px-1.5 text-xs">default</span> : null}

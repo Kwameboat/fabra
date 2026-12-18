@@ -53,7 +53,7 @@ export default async function EstimatePage({ params }: Props) {
         </p>
       </section>
 
-      <p className="rounded-md border border-ink/20 bg-secondary p-3 text-sm" data-testid="estimate-disclaimer">
+      <p className="rounded-xl border border-ink/20 bg-secondary p-3 text-sm" data-testid="estimate-disclaimer">
         Estimate only. The final price depends on the actual measured weight and size of your goods.
         {validTo ? ` Rates valid until ${validTo}.` : ""}
         {placeholder ? " These are sample rates while we finalise our forwarder prices." : ""}

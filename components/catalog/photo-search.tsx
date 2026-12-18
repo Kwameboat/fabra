@@ -11,7 +11,7 @@ export function PhotoSearch() {
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="space-y-2">
-      <label htmlFor="photo-search" className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-input bg-white font-semibold">
+      <label htmlFor="photo-search" className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-white font-semibold">
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Camera className="size-5" aria-hidden />}
         {busy ? "Searching…" : "Take or choose a photo"}
       </label>

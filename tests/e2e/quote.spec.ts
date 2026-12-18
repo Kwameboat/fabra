@@ -6,7 +6,7 @@ test.skip(!process.env.E2E_DB, "needs a seeded database (set E2E_DB=1)");
 test("paste a 1688 link, pick options and get an itemised GHS quote", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Paste a product link").fill("【1688】https://detail.1688.com/offer/624596478123.html?spm=x 点击链接直接打开");
-  await page.getByRole("button", { name: "Get my price in GHS" }).click();
+  await page.getByRole("button", { name: "Find it" }).click();
 
   await expect(page).toHaveURL(/\/p\/1688\/624596478123$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("T-shirt");

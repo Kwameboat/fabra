@@ -21,7 +21,7 @@ export function LeadForm({ shareId }: { shareId?: string }) {
 
   if (state.status === "done") {
     return (
-      <p role="status" className="rounded-md bg-secondary p-3">
+      <p role="status" className="rounded-xl bg-secondary p-3">
         Thanks! Your request {state.message} is in. We&apos;ll message you on WhatsApp with a firm price, usually within one working day.
       </p>
     );
@@ -47,7 +47,7 @@ export function LeadForm({ shareId }: { shareId?: string }) {
       </label>
       <label className="block space-y-1">
         <span className="text-sm font-medium">Anything else we should know? (optional)</span>
-        <textarea name="notes" maxLength={1000} rows={3} className="w-full rounded-md border border-input bg-white p-3 text-base" />
+        <textarea name="notes" maxLength={1000} rows={3} className="w-full rounded-xl border border-input bg-white p-3 text-base" />
       </label>
       <label className="block space-y-1">
         <span className="text-sm font-medium">Photos of the goods (optional, up to 4)</span>

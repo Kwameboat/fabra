@@ -48,7 +48,7 @@ export default async function ConfigPage() {
                 {r.isPlaceholder ? <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs">placeholder</span> : null}
               </span>
               {r.description ? <span className="text-xs text-muted-foreground">{r.description}</span> : null}
-              <textarea name="value" rows={typeof r.value === "object" ? 3 : 1} defaultValue={JSON.stringify(r.value)} className="rounded-md border border-input bg-white p-2 font-mono text-sm" />
+              <textarea name="value" rows={typeof r.value === "object" ? 3 : 1} defaultValue={JSON.stringify(r.value)} className="rounded-xl border border-input bg-white p-2 font-mono text-sm" />
             </label>
           </ActionForm>
         ))}

@@ -16,7 +16,7 @@ export default async function CartPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Your cart</h1>
+      <h1 className="text-3xl font-bold">Your cart</h1>
       {items.length === 0 ? (
         <Card className="space-y-2">
           <p>Your cart is empty.</p>
@@ -31,7 +31,7 @@ export default async function CartPage() {
               <li key={it.id}>
                 <Card className="flex gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {it.snapshot.image ? <img src={productImageSrc(it.snapshot.image)} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" /> : null}
+                  {it.snapshot.image ? <img src={productImageSrc(it.snapshot.image)} alt="" className="size-16 shrink-0 rounded-xl bg-secondary object-cover" /> : null}
                   <div className="min-w-0 flex-1 space-y-2 text-sm">
                     <Link href={`/p/${it.platform}/${it.productId}`} className="line-clamp-2 font-medium">
                       {it.snapshot.titleEn}
@@ -45,7 +45,7 @@ export default async function CartPage() {
                         <label className="sr-only" htmlFor={`qty-${it.id}`}>
                           Quantity
                         </label>
-                        <input id={`qty-${it.id}`} name="quantity" type="number" inputMode="numeric" min={it.snapshot.moq} defaultValue={it.quantity} className="h-10 w-20 rounded-md border border-input bg-white text-center" />
+                        <input id={`qty-${it.id}`} name="quantity" type="number" inputMode="numeric" min={it.snapshot.moq} defaultValue={it.quantity} className="h-10 w-20 rounded-xl border border-input bg-white text-center" />
                         <Button type="submit" variant="outline" size="sm">
                           Update
                         </Button>

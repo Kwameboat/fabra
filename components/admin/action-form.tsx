@@ -38,4 +38,4 @@ export function ActionForm({ action, children, submit, variant, className, inlin
   );
 }
 
-export const field = "h-9 rounded-md border border-input bg-white px-2 text-sm";
+export const field = "h-9 rounded-xl border border-input bg-white px-2 text-sm";

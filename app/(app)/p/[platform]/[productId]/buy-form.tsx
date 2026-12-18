@@ -42,8 +42,8 @@ export function BuyForm(product: Props) {
                   aria-pressed={selected}
                   onClick={() => setSelection((s) => ({ ...s, [opt.name]: val }))}
                   className={cn(
-                    "min-h-11 rounded-md border px-3 text-sm font-medium",
-                    selected ? "border-ink bg-primary text-ink" : "border-input bg-white",
+                    "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors",
+                    selected ? "border-ink bg-ink text-white shadow-sm" : "border-input bg-white hover:border-ink/40",
                   )}
                 >
                   {val}
@@ -64,7 +64,7 @@ export function BuyForm(product: Props) {
             name="note"
             maxLength={120}
             placeholder="e.g. Black, size 42"
-            className="h-11 w-full rounded-md border border-input bg-white px-3 text-base"
+            className="h-11 w-full rounded-xl border border-input bg-white px-3 text-base"
           />
           <p className="text-xs text-muted-foreground">This listing&apos;s options aren&apos;t shown here. Our buyer picks exactly what you write.</p>
         </div>
@@ -86,7 +86,7 @@ export function BuyForm(product: Props) {
             min={product.moq}
             value={qty}
             onChange={(e) => setQty(Math.max(1, Number(e.target.value) || product.moq))}
-            className="h-11 w-24 rounded-md border border-input bg-white text-center text-lg"
+            className="h-11 w-24 rounded-xl border border-input bg-white text-center text-lg"
           />
           <Button type="button" variant="outline" size="icon" aria-label="More" onClick={() => setQty((q) => q + 1)}>
             <Plus />
@@ -96,13 +96,13 @@ export function BuyForm(product: Props) {
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold">Shipping to Ghana</legend>
-        <label className="flex min-h-11 items-center gap-3 rounded-md border bg-white px-3">
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border bg-white px-3.5 has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
           <input type="radio" name="method" value="air" defaultChecked className="size-5 accent-ink" />
           <span>
             <span className="font-medium">Air</span> <span className="text-sm text-muted-foreground">· about 1–2 weeks</span>
           </span>
         </label>
-        <label className="flex min-h-11 items-center gap-3 rounded-md border bg-white px-3">
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border bg-white px-3.5 has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
           <input type="radio" name="method" value="sea" className="size-5 accent-ink" />
           <span>
             <span className="font-medium">Sea</span> <span className="text-sm text-muted-foreground">· about 6–9 weeks, cheaper for heavy items</span>

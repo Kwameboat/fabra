@@ -17,7 +17,7 @@ export default async function DevInboxPage() {
   const rows = await db.select().from(schema.notifications).orderBy(desc(schema.notifications.createdAt)).limit(50);
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Dev WhatsApp inbox</h1>
+      <h1 className="text-3xl font-bold">Dev WhatsApp inbox</h1>
       <p className="text-sm text-muted-foreground">Mock mode: nothing is really sent. Newest first.</p>
       <Card>
         <form action={simulateInbound} className="space-y-2" aria-label="Message FaBraH on WhatsApp">

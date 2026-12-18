@@ -41,7 +41,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Order {orderNumberLabel(order.number)}</h1>
+        <h1 className="text-3xl font-bold">Order {orderNumberLabel(order.number)}</h1>
         <StatusBadge status={order.status} />
       </div>
 
@@ -74,7 +74,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         {items.map((it) => (
           <div key={it.id} className="flex gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={productImageSrc(it.product.images[0])} alt="" className="size-14 shrink-0 rounded bg-secondary object-cover" />
+            <img src={productImageSrc(it.product.images[0])} alt="" className="size-14 shrink-0 rounded-xl bg-secondary object-cover" />
             <div className="min-w-0 text-sm">
               <p className="line-clamp-2 font-medium">{it.product.titleEn}</p>
               <p className="text-muted-foreground">
