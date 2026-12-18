@@ -43,3 +43,15 @@ describe("env", () => {
     expect(() => env()).not.toThrow();
   });
 });
+
+describe("cleanEnv", () => {
+  it("forgives spaces, quotes and capitals in mode settings, and only trims other values", async () => {
+    const { cleanEnv } = await import("@/lib/env");
+    expect(cleanEnv({ CATALOG_PROVIDER: " Apify ", AI_MODE: '"openrouter"', APIFY_TOKEN: " apify_api_AbC ", FX_API_URL: "'https://x.test/USD'" })).toEqual({
+      CATALOG_PROVIDER: "apify",
+      AI_MODE: "openrouter",
+      APIFY_TOKEN: "apify_api_AbC",
+      FX_API_URL: "https://x.test/USD",
+    });
+  });
+});

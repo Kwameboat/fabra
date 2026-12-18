@@ -139,9 +139,30 @@ export type ServerEnv = z.infer<typeof serverSchema>;
 
 let cached: ServerEnv | undefined;
 
+/** Settings that pick a mode: matched case-insensitively, so "Apify" or "LIVE" work too. */
+const MODE_KEYS = new Set(["OTP_CHANNEL", "SMS_PROVIDER", "WHATSAPP_MODE", "CATALOG_PROVIDER", "CATALOG_FALLBACK", "APIFY_PLATFORM", "FX_PROVIDER", "PAYSTACK_MODE", "STORAGE_MODE", "PARTNER_DEFAULT", "JOBS_MODE", "AI_MODE", "LOG_LEVEL"]);
+
+/**
+ * Forgives copy-paste slips in hosting dashboards: surrounding spaces and quotes are dropped from
+ * every value, and mode settings are lower-cased.
+ */
+export function cleanEnv(source: Record<string, string | undefined>): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(source)) {
+    if (typeof v !== "string") {
+      out[k] = v;
+      continue;
+    }
+    let s = v.trim();
+    if (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))) s = s.slice(1, -1).trim();
+    out[k] = MODE_KEYS.has(k) ? s.toLowerCase() : s;
+  }
+  return out;
+}
+
 export function env(): ServerEnv {
   if (!cached) {
-    const parsed = serverSchema.safeParse(process.env);
+    const parsed = serverSchema.safeParse(cleanEnv(process.env));
     if (!parsed.success) {
       throw new Error(`Invalid environment variables:\n${z.prettifyError(parsed.error)}`);
     }
