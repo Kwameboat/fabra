@@ -153,7 +153,9 @@ async function integrationChecks(e: ReturnType<typeof env>, live: boolean): Prom
         name: "Products",
         ok: false,
         detail: `live (${e.CATALOG_PROVIDER}) test search failed: ${errText(err)}`,
-        fix: "401/403 = wrong ELIM_API_KEY. 402/429 = Elim quota used up: buy a plan or credits in the Elim dashboard.",
+        fix: /request limit|quota|credit/i.test(errText(err))
+          ? "Elim quota used up: buy a plan (Individual $10/month) or credits in the Elim dashboard, then reload this page."
+          : "401/403 = wrong ELIM_API_KEY. Otherwise check the Elim dashboard.",
       });
     }
   }
