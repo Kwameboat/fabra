@@ -64,7 +64,9 @@ Login codes go out by WhatsApp. Until the WhatsApp Business account is live (`WH
 
 ## 6. Check it
 
-Open these on your phone: `/`, `/ship`, `/search?q=shoes`, `/ask`, `/login`. All should load with no error. If one shows "Application error", Coolify → application → **Logs** shows the reason.
+First open `/api/health` on your phone. It lists every setup step as OK or PROBLEM, with the fix for each problem, and never shows secret values.
+
+Then open these on your phone: `/`, `/ship`, `/search?q=shoes`, `/ask`, `/login`. All should load with no error. If one shows "Application error", Coolify → application → **Logs** shows the reason.
 
 ## Later (before real customers)
 
