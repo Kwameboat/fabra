@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 import { ElimApiError, ElimClient, type ElimConfig } from "@/lib/elim/client";
 import { parseProductUrl } from "../parse-url";
 import { ProductNotFoundError, productSchema, productSummarySchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "../types";
@@ -49,7 +50,13 @@ export class ElimProvider implements ProductProvider {
   async searchByText(query: string, opts?: { platform?: Platform }): Promise<ProductSummary[]> {
     const platform = elimPlatform(opts?.platform ?? "1688");
     const raw = obj(await this.api.request("POST", "/v2/products/search", { platform, q: query, lang: "en", page: 1, size: 20, keywordTranslate: true }));
-    return z.array(productSummarySchema).parse(arr(raw.items).map((i) => mapElimSummary(obj(i), fromElim(platform))).filter((s) => s !== null));
+    const items = arr(raw.items);
+    const mapped = items.map((i) => mapElimSummary(obj(i), fromElim(platform))).filter((s) => s !== null);
+    if (mapped.length < items.length || !items.length) {
+      // Field names come from Elim's public docs; log the real shape (keys only, no values) so a mismatch is easy to fix.
+      logger.warn({ query, keys: Object.keys(raw), itemKeys: Object.keys(obj(items[0])), items: items.length, mapped: mapped.length }, "Elim search: items dropped or none returned");
+    }
+    return z.array(productSummarySchema).parse(mapped);
   }
 
   /** Elim only accepts alicdn image URLs, so our photo is uploaded first to get an image handle. */

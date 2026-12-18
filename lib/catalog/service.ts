@@ -80,3 +80,8 @@ export async function searchProductsCached(query: string, opts?: { platform?: Pl
   }
   return items;
 }
+
+/** Tests only. */
+export function clearSearchCache() {
+  searchCache.clear();
+}
