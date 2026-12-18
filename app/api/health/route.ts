@@ -40,8 +40,10 @@ export async function GET() {
       /* reported below */
     }
     const sql = postgres(dbUrl, { prepare: false, max: 1, connect_timeout: 5, idle_timeout: 1, onnotice: () => {} });
+    let connected = false;
     try {
       await sql`select 1`;
+      connected = true;
       checks.push({ name: "Database connection", ok: true, detail: `Connected to ${host}.` });
 
       let expected: number | undefined;
@@ -50,9 +52,13 @@ export async function GET() {
       } catch {
         /* folder not shipped: skip the count */
       }
-      const [{ n: applied }] = await sql<{ n: number }[]>`
-        select case when to_regclass('supabase_migrations.schema_migrations') is null then 0
-               else (select count(*)::int from supabase_migrations.schema_migrations) end as n`;
+      const count = async (table: string) => {
+        const [{ exists }] = await sql<{ exists: boolean }[]>`select to_regclass(${table}) is not null as exists`;
+        if (!exists) return 0;
+        const [{ n }] = await sql.unsafe<{ n: number }[]>(`select count(*)::int as n from ${table}`);
+        return n;
+      };
+      const applied = await count("supabase_migrations.schema_migrations");
       const tablesOk = expected === undefined ? applied > 0 : applied >= expected;
       checks.push({
         name: "Database tables",
@@ -62,8 +68,7 @@ export async function GET() {
       });
 
       if (applied > 0) {
-        const [{ n: cards }] = await sql<{ n: number }[]>`
-          select case when to_regclass('public.rate_cards') is null then 0 else (select count(*)::int from public.rate_cards) end as n`;
+        const cards = await count("public.rate_cards");
         checks.push({
           name: "Starting data",
           ok: cards > 0,
@@ -73,7 +78,9 @@ export async function GET() {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      checks.push({
+      if (connected) {
+        checks.push({ name: "Database tables", ok: false, detail: msg, fix: "Coolify > app > Terminal > Connect, type: pnpm db:deploy && pnpm db:seed" });
+      } else checks.push({
         name: "Database connection",
         ok: false,
         detail: `Cannot connect to ${host}: ${msg.replace(dbUrl, "[DATABASE_URL]")}`,
