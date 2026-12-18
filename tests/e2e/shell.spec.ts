@@ -54,8 +54,8 @@ test("signed-out users are sent to login from protected pages", async ({ page })
 
 test("login rejects an invalid phone number", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("textbox", { name: "Phone number" }).fill("12345");
+  await page.getByRole("textbox", { name: "WhatsApp number" }).fill("12345");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send my code" }).click();
-  await expect(page.getByText("Enter a valid phone number")).toBeVisible();
+  await expect(page.getByText("Enter a valid WhatsApp number")).toBeVisible();
 });

@@ -9,7 +9,7 @@ describe("sendCodeSchema", () => {
   it("rejects invalid phones with a friendly message", () => {
     const r = sendCodeSchema.safeParse({ phone: "123", consent: "on" });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.message).toMatch(/valid phone/);
+    expect(r.error?.issues[0]?.message).toMatch(/valid WhatsApp number/);
   });
 });
 

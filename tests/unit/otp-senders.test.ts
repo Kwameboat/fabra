@@ -1,6 +1,13 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
-import { FallbackOtpSender, MockOtpSender, StubSmsOtpSender, WhatsAppOtpSender } from "@/lib/auth/otp/senders";
+import {
+  FallbackOtpSender,
+  MockOtpSender,
+  NOT_ON_WHATSAPP,
+  NotOnWhatsAppError,
+  StubSmsOtpSender,
+  WhatsAppOtpSender,
+} from "@/lib/auth/otp/senders";
 import type { OtpSender } from "@/lib/auth/otp/types";
 import { WhatsAppCloudClient } from "@/lib/whatsapp/client";
 import { server } from "../msw/server";
@@ -33,7 +40,11 @@ describe("WhatsAppOtpSender", () => {
   });
 
   it("throws on API errors", async () => {
-    server.use(http.post("https://graph.facebook.com/v23.0/123/messages", () => HttpResponse.json({ error: { message: "bad" } }, { status: 400 })));
+    server.use(
+      http.post("https://graph.facebook.com/v23.0/123/messages", () =>
+        HttpResponse.json({ error: { message: "bad" } }, { status: 400 }),
+      ),
+    );
     await expect(new WhatsAppOtpSender(client).send("+233241234567", "1")).rejects.toThrow(/400/);
   });
 });
@@ -43,7 +54,9 @@ describe("MockOtpSender", () => {
     const sink = vi.fn();
     const res = await new MockOtpSender(sink).send("+233241234567", "111222");
     expect(res.channel).toBe("mock");
-    expect(sink).toHaveBeenCalledWith(expect.objectContaining({ phoneE164: "+233241234567", code: "111222", body: expect.stringContaining("111222") }));
+    expect(sink).toHaveBeenCalledWith(
+      expect.objectContaining({ phoneE164: "+233241234567", code: "111222", body: expect.stringContaining("111222") }),
+    );
   });
 });
 
@@ -55,12 +68,42 @@ describe("FallbackOtpSender", () => {
     await expect(new FallbackOtpSender([failing, ok]).send("+233241234567", "1")).resolves.toEqual({ channel: "sms" });
   });
   it("throws when all fail", async () => {
-    await expect(new FallbackOtpSender([failing, new StubSmsOtpSender()]).send("+233241234567", "1")).rejects.toThrow(/SMS provider/);
+    await expect(new FallbackOtpSender([failing, new StubSmsOtpSender()]).send("+233241234567", "1")).rejects.toThrow(
+      /SMS provider/,
+    );
   });
   it("needs at least one sender", () => {
     expect(() => new FallbackOtpSender([])).toThrow();
   });
   it("names the chain", () => {
     expect(new FallbackOtpSender([failing, ok]).name).toBe("fail>ok");
+  });
+});
+
+describe("WhatsAppOtpSender errors and template settings", () => {
+  it("uses the configured template name and language", async () => {
+    let sent: { template?: { name?: string; language?: { code?: string } } } = {};
+    server.use(
+      http.post("https://graph.facebook.com/v23.0/123/messages", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({ messages: [{ id: "wamid.2" }] });
+      }),
+    );
+    await new WhatsAppOtpSender(client, { name: "fabrah_login", language: "en_US" }).send("+233241234567", "123456");
+    expect(sent.template).toMatchObject({ name: "fabrah_login", language: { code: "en_US" } });
+  });
+
+  it("says plainly when the number is not on WhatsApp", async () => {
+    server.use(
+      http.post("https://graph.facebook.com/v23.0/123/messages", () =>
+        HttpResponse.json(
+          { error: { message: "Recipient phone number not in allowed list", code: 131030 } },
+          { status: 400 },
+        ),
+      ),
+    );
+    const err = await new WhatsAppOtpSender(client).send("+233241234567", "1").catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NotOnWhatsAppError);
+    expect((err as Error).message).toBe(NOT_ON_WHATSAPP);
   });
 });
