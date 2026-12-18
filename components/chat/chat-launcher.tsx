@@ -15,14 +15,16 @@ export function ChatLauncher({ assistantName }: { assistantName: string }) {
   return (
     <>
       {open ? (
-        <div role="dialog" aria-modal="true" aria-label={assistantName} className="fixed inset-0 z-50 flex flex-col bg-paper sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[36rem] sm:w-[25rem] sm:rounded-xl sm:border sm:shadow-xl">
-          <div className="flex items-center justify-between border-b bg-ink px-3 py-2 text-white sm:rounded-t-xl">
-            <p className="font-display font-bold">{assistantName}</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded p-2">
-              <X className="size-5" aria-hidden />
-            </button>
-          </div>
-          <ChatPanel assistantName={assistantName} className="flex-1" />
+        <div role="dialog" aria-modal="true" aria-label={assistantName} className="fixed inset-0 z-50 flex flex-col bg-paper sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[38rem] sm:max-h-[calc(100dvh-8rem)] sm:w-[26rem] sm:rounded-[1.6rem] sm:border sm:shadow-lift">
+          <ChatPanel
+            assistantName={assistantName}
+            className="flex-1 overflow-hidden sm:rounded-[1.6rem]"
+            actions={
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="flex size-10 items-center justify-center rounded-full hover:bg-secondary">
+                <X className="size-5" aria-hidden />
+              </button>
+            }
+          />
         </div>
       ) : null}
       {!open ? (
