@@ -45,11 +45,18 @@ ELIM_API_URL=https://openapi.elim.asia
 ELIM_API_KEY=paste-the-key-here
 ```
 
-**Plan:** a new account gets **100 free requests, once**. Each search, each product page opened
-for the first time in 6 hours, and the home page's trending row (10 searches a day) uses requests.
+**Plan:** a new account gets **100 free requests, once**. Each new search (not already in the FaBraH catalogue), each product page opened
+for the first time in 24 hours, and the home page's trending row (10 searches a day) uses requests.
 That is enough to test for a day or two. For customers, buy the **Individual** plan ($10/month,
 2,000 requests) or a larger one under **Pricing** in the dashboard. Elim takes bank transfer or
 WorldFirst; if paying from Ghana is hard, ask Elim support (chat in the dashboard) for another way.
+
+**FaBraH catalogue (saves money):** every product Elim returns is saved in FaBraH's own database.
+A later search is answered from there, free, when 6 or more saved products match all its words
+("wigs" also finds "human hair wig"), or when the same words were searched in the last 30 days.
+Products opened from a pasted link are saved too. Staff can see and hide saved products at
+`/admin/catalogue`. After a deploy that adds database tables, run `pnpm db:deploy` in Coolify >
+app > Terminal (the `/api/health` page says when).
 
 **Known limits:** photo search needs a paid plan. Pasted 1688 links work. Pasted Taobao links with a
 plain number id may show "not found" (Elim wants its own Taobao id); searching works.
