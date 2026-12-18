@@ -35,9 +35,18 @@ const serverSchema = z.object({
   WHATSAPP_VERIFY_TOKEN: z.string().default(""),
 
   /** Product data: mock (fixtures), elim (Elim Product API) or otapi (OT Commerce). */
-  CATALOG_PROVIDER: z.enum(["mock", "elim", "otapi"]).default("mock"),
+  CATALOG_PROVIDER: z.enum(["mock", "elim", "otapi", "apify"]).default("mock"),
   /** Optional second provider tried when the first can't find or can't reach a product. */
-  CATALOG_FALLBACK: z.enum(["none", "elim", "otapi"]).default("none"),
+  CATALOG_FALLBACK: z.enum(["none", "elim", "otapi", "apify"]).default("none"),
+  /** Apify (apify.com): API token from Settings > API & Integrations, and the scraper actor to run. */
+  APIFY_TOKEN: z.string().default(""),
+  APIFY_ACTOR: z.string().default("cliqtomedia~taobao-1688-scraper"),
+  /** 1688 search actor: returns MOQ, price breaks, years on 1688 and certification. */
+  APIFY_1688_ACTOR: z.string().default("t3code~1688-product-search-scraper"),
+  /** Marketplaces searched by keyword: both, taobao (retail, one piece) or 1688 (wholesale). */
+  APIFY_PLATFORM: z.enum(["both", "taobao", "1688"]).default("both"),
+  /** Products per marketplace per paid search (each row is billed). */
+  APIFY_MAX_ITEMS: z.coerce.number().int().min(1).max(100).default(12),
   OTAPI_BASE_URL: z.string().default("https://otapi.net/service-json/"),
   OTAPI_INSTANCE_KEY: z.string().default(""),
   /** Elim (elim.asia): one key for the Product and Order APIs. Base URL from the Elim dashboard. */
@@ -146,6 +155,7 @@ export function env(): ServerEnv {
 function assertLiveConfig(e: ServerEnv) {
   const usesElim = e.CATALOG_PROVIDER === "elim" || e.CATALOG_FALLBACK === "elim" || e.PARTNER_DEFAULT === "elim";
   if (usesElim && (!e.ELIM_API_URL || !e.ELIM_API_KEY)) throw new Error("ELIM_API_URL and ELIM_API_KEY are required to use Elim");
+  if ((e.CATALOG_PROVIDER === "apify" || e.CATALOG_FALLBACK === "apify") && !e.APIFY_TOKEN) throw new Error("APIFY_TOKEN is required to use Apify");
   if ((e.CATALOG_PROVIDER === "otapi" || e.CATALOG_FALLBACK === "otapi") && !e.OTAPI_INSTANCE_KEY) throw new Error("OTAPI_INSTANCE_KEY is required to use OTAPI");
   if (e.PARTNER_DEFAULT === "buyeasy" && (!e.BUYEASY_APP_KEY || !e.BUYEASY_TOKEN)) throw new Error("BUYEASY_APP_KEY and BUYEASY_TOKEN are required when PARTNER_DEFAULT=buyeasy");
   if (e.PARTNER_DEFAULT !== "manual" && (!e.CHINA_WAREHOUSE_ADDRESS || !e.CHINA_WAREHOUSE_PHONE)) throw new Error("CHINA_WAREHOUSE_* is required when a purchasing partner is the default");

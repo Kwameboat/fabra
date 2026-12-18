@@ -1,6 +1,7 @@
 import "server-only";
 import { logger } from "@/lib/logger";
-import { searchProductsCached } from "./service";
+import { localSearch, popularProducts } from "./library";
+import { getCatalog, searchProductsCached } from "./service";
 import type { ProductSummary } from "./types";
 
 /** Popular searches behind the home page's "Trending from China" slider (top hit of each). */
@@ -39,7 +40,11 @@ export async function getTrendingProducts(limit = 10): Promise<ProductSummary[]>
 }
 
 async function refresh(): Promise<ProductSummary[]> {
-  const results = await Promise.allSettled(TRENDING_QUERIES.map((q) => searchProductsCached(q)));
+  // With a paid catalogue API the home page never pays: it shows saved products (matches for the
+  // popular searches, then the most-seen products). The row fills up as customers search.
+  const paid = getCatalog().name !== "mock";
+  const search = paid ? async (q: string) => (await localSearch(q)).filter((r) => r.allWords).map((r) => r.item) : (q: string) => searchProductsCached(q);
+  const results = await Promise.allSettled(TRENDING_QUERIES.map(search));
   const seen = new Set<string>();
   const items: ProductSummary[] = [];
   let failed = 0;
@@ -53,6 +58,14 @@ async function refresh(): Promise<ProductSummary[]> {
     if (!hit) continue;
     seen.add(`${hit.platform}:${hit.productId}`);
     items.push(hit);
+  }
+  if (paid && items.length < TRENDING_QUERIES.length) {
+    for (const p of await popularProducts(TRENDING_QUERIES.length * 2).catch(() => [])) {
+      if (items.length >= TRENDING_QUERIES.length) break;
+      if (seen.has(`${p.platform}:${p.productId}`)) continue;
+      seen.add(`${p.platform}:${p.productId}`);
+      items.push(p);
+    }
   }
   const healthy = items.length >= TRENDING_QUERIES.length / 2 && failed === 0;
   // Keep the last good list while retrying, rather than hiding the slider.

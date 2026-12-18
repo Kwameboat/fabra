@@ -11,7 +11,7 @@ press **Save**, then press **Redeploy**. When it shows Running, open
 | # | Service | What it gives you | Cost | Time |
 | --- | --- | --- | --- | --- |
 | 1 | Exchange rates | Real cedi prices | Free, no account | 1 minute |
-| 2 | Elim | Real 1688 / Taobao products, later buying | 100 free requests, then $10/month for 2,000 | 15 minutes |
+| 2 | Apify (or Elim) | Real 1688 + Taobao products | Apify: $5 free each month, about 5 US cents per new search | 10 minutes |
 | 3 | OpenRouter | The real AI assistant | Pay as you go, start with $5 | 10 minutes |
 | 4 | Paystack (test mode) | Real checkout screens, no real money | Free | 15 minutes |
 | 5 | Paystack (live) | Real MoMo and card payments | Fee per payment | Days (business checks) |
@@ -28,7 +28,47 @@ FX_API_URL=https://open.er-api.com/v6/latest/USD
 
 The rate updates once a day. FaBraH adds its FX margin on top (`fx_margin_bps` in `/admin/pricing`, 3% to start).
 
-## 2. Elim: real products
+## 2. Apify: real products (works with a Ghana card)
+
+Elim top-ups can't be paid from Ghana, so FaBraH can use Apify instead. Apify runs two ready-made
+scrapers, one for 1688 and one for Taobao/Tmall, and charges per product found.
+
+1. On your phone, open Chrome and go to **https://console.apify.com/sign-up**. Tap
+   **Sign up with Google** (or use email and confirm it).
+2. Skip the questions if asked. You are on the **Free** plan: $5 of usage every month, no card.
+3. Tap the menu > **Settings** > **API & Integrations**. Under **Personal API tokens**, copy the
+   token (tap the copy icon).
+4. Paste into Coolify (replace any `CATALOG_PROVIDER=elim` line):
+
+```
+CATALOG_PROVIDER=apify
+APIFY_TOKEN=paste-the-token-here
+```
+
+5. Redeploy, then run `pnpm db:deploy` in Coolify > app > Terminal (adds the seller columns).
+
+**What customers see:** every new search covers 1688 and Taobao, labelled on each product.
+1688 products show the minimum order and bulk price breaks, and quotes enforce the minimum.
+Tmall stores and certified 1688 suppliers with 3+ years on 1688 get a **Trusted seller** badge
+and are listed first.
+
+**Keeping the cost down (built in):**
+- Only searches for new words are paid: about 12 products from each site, roughly $0.05 a search.
+  Repeat and similar searches come free from the FaBraH catalogue.
+- The home page "Trending" row only shows products already in the catalogue: it never pays.
+- Product pages are built from the catalogue, so opening a product is free.
+- The $5 free credit covers roughly 100 new searches a month. When you need more, add a card under
+  **Billing** (Visa/Mastercard from Ghana work) and set a monthly spending limit there.
+- To search only one site, add `APIFY_PLATFORM=1688` or `APIFY_PLATFORM=taobao`. For fewer products
+  per search, `APIFY_MAX_ITEMS=8`.
+
+**Limits:**
+- The first search for new words takes up to a minute; after that it is instant from the catalogue.
+- Product pages show one price, without the colour/size list. Customers say their choice to staff.
+- Pasted Taobao links work. Pasted 1688 links only open if search already found that product.
+- Photo search is not available.
+
+## 2b. Elim: real products (if you can pay Elim)
 
 1. On your phone, open Chrome and go to **https://in.elim.asia**.
 2. Tap **Register** (Đăng ký). Use your business email and a strong password. Open the email Elim

@@ -275,6 +275,11 @@ export const catalogProducts = pgTable(
     moq: integer("moq").notNull().default(1),
     sellerRating: numeric("seller_rating", { precision: 3, scale: 2, mode: "number" }),
     provider: text("provider").notNull(),
+    sellerName: text("seller_name"),
+    /** Tmall store, or certified 1688 supplier with 3+ years: listed first, with a badge. */
+    trusted: boolean("trusted").notNull().default(false),
+    /** [{ minQty, priceFen }] quantity price breaks (1688). */
+    priceTiers: jsonb("price_tiers").notNull().default([]),
     hidden: boolean("hidden").notNull().default(false),
     timesSeen: integer("times_seen").notNull().default(1),
     tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('english', title_en)`),

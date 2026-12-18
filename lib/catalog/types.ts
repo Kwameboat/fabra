@@ -62,6 +62,11 @@ export const productSummarySchema = z.object({
   priceFen: z.number().int().nonnegative(),
   moq: z.number().int().positive(),
   sellerRating: z.number().min(0).max(5).nullable(),
+  /** Tmall store, or a certified 1688 supplier with 3+ years on the platform. */
+  trusted: z.boolean().optional(),
+  /** Quantity price breaks (1688). */
+  priceTiers: z.array(priceTierSchema).optional(),
+  sellerName: z.string().optional(),
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 
