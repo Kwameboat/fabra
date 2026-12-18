@@ -11,6 +11,7 @@ import { db, schema } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import type { QuoteLine } from "@/lib/pricing/types";
 import { isQuoteExpired } from "@/lib/quotes/time";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export const metadata = { title: "Your quote", robots: { index: false } };
 
@@ -42,7 +43,7 @@ export default async function QuotePage({ params }: Props) {
           return (
             <div key={it.id} className="flex gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.images[0]} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" />
+              <img src={productImageSrc(p.images[0])} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" />
               <div className="min-w-0 text-sm">
                 <p className="line-clamp-2 font-medium">{p.titleEn}</p>
                 <p className="text-muted-foreground">

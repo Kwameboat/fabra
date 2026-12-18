@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { catalogueOverview, LOCAL_ENOUGH, SEARCH_MEMORY_DAYS } from "@/lib/catalog/library";
 import { toggleHidden } from "./actions";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export const metadata = { title: "Catalogue" };
 
@@ -63,7 +64,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
               <td>
                 <div className="flex items-center gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element -- marketplace CDN thumbnail */}
-                  <img src={r.image} alt="" width={40} height={40} className="h-10 w-10 rounded object-cover" loading="lazy" />
+                  <img src={productImageSrc(r.image)} alt="" width={40} height={40} className="h-10 w-10 rounded object-cover" loading="lazy" />
                   <Link href={`/p/${r.platform}/${r.product_id}`} className="underline">
                     {r.title_en}
                   </Link>

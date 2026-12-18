@@ -9,6 +9,7 @@ import { convertMinor } from "@/lib/fx/decimal";
 import { getCurrentRates } from "@/lib/fx/service";
 import { formatMoney } from "@/lib/money";
 import { BuyForm } from "./buy-form";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 interface Props {
   params: Promise<{ platform: string; productId: string }>;
@@ -45,7 +46,7 @@ export default async function ProductPage({ params }: Props) {
           // eslint-disable-next-line @next/next/no-img-element -- marketplace CDN images
           <img
             key={src}
-            src={src}
+            src={productImageSrc(src)}
             alt={i === 0 ? product.titleEn : ""}
             loading={i === 0 ? "eager" : "lazy"}
             className="aspect-square w-[85%] shrink-0 snap-center rounded-lg bg-secondary object-cover sm:w-80"

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PLATFORM_LABELS, type ProductSummary } from "@/lib/catalog/types";
 import { convertMinor } from "@/lib/fx/decimal";
 import { formatMoney } from "@/lib/money";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cnyToGhs: string }) {
   return (
@@ -10,7 +11,7 @@ export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cn
       className="block h-full overflow-hidden rounded-lg border bg-white hover:border-ink"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- marketplace CDN images; sizes vary */}
-      <img src={product.image} alt="" loading="lazy" className="aspect-square w-full bg-secondary object-cover" />
+      <img src={productImageSrc(product.image)} alt="" loading="lazy" className="aspect-square w-full bg-secondary object-cover" />
       <div className="space-y-1 p-2">
         {product.trusted ? (
           <p className="inline-block rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800">✓ Trusted seller</p>

@@ -11,6 +11,7 @@ import { nextStatuses, STATUS_LABELS } from "@/lib/orders/state-machine";
 import { PARTNER_LABELS, PARTNERS } from "@/lib/partners";
 import { formatPhone } from "@/lib/phone";
 import { balanceAction, refundAction, itemStatusAction, noteAction, orderStatusAction, partnerAction, purchaseAction, qcPhotoAction } from "../../actions";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export const metadata = { title: "Order" };
 
@@ -40,7 +41,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               <div key={it.id} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0" data-testid="admin-item">
                 <div className="flex gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={it.product.images[0]} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" />
+                  <img src={productImageSrc(it.product.images[0])} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" />
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{it.product.titleEn}</p>
                     <p className="text-muted-foreground">
