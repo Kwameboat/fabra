@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 /** Signs in with a fresh random Ghana number; the OTP is read from the dev WhatsApp inbox. */
 export async function signIn(page: Page, next: string, local = `024${Math.floor(1_000_000 + Math.random() * 8_999_999)}`) {
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByRole("textbox", { name: "Phone number" }).fill(local);
+  await page.getByRole("textbox", { name: "WhatsApp number" }).fill(local);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Send my code" }).click();
   await expect(page).toHaveURL(/\/login\/verify/);

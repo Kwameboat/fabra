@@ -33,6 +33,9 @@ const serverSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().default(""),
   WHATSAPP_APP_SECRET: z.string().default(""),
   WHATSAPP_VERIFY_TOKEN: z.string().default(""),
+  /** Name and language of the approved Authentication template that carries login codes. */
+  WHATSAPP_OTP_TEMPLATE: z.string().default("otp_code"),
+  WHATSAPP_OTP_LANGUAGE: z.string().default("en"),
 
   /** Product data: mock (fixtures), elim (Elim Product API) or otapi (OT Commerce). */
   CATALOG_PROVIDER: z.enum(["mock", "elim", "otapi", "apify"]).default("mock"),

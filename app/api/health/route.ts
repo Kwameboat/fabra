@@ -204,7 +204,50 @@ async function integrationChecks(e: ReturnType<typeof env>, live: boolean): Prom
   // The rest: mode only.
   if (e.PAYSTACK_MODE === "mock") demo("Payments", "PAYSTACK_MODE=mock", "Set PAYSTACK_MODE=live with Paystack keys when ready.");
   else out.push({ name: "Payments", ok: true, detail: `live (Paystack ${e.PAYSTACK_SECRET_KEY.startsWith("sk_test_") ? "TEST" : "LIVE"} key).` });
-  if (e.WHATSAPP_MODE === "mock") demo("WhatsApp", "WHATSAPP_MODE=mock", "Set WHATSAPP_MODE=live with Meta Cloud API values when ready.");
-  else out.push({ name: "WhatsApp", ok: true, detail: "live." });
+  out.push(...(await whatsappChecks(e, live)));
+  return out;
+}
+
+/** WhatsApp: login codes depend on it, so check the Supabase hook secret and Meta number too. */
+async function whatsappChecks(e: ReturnType<typeof env>, live: boolean): Promise<Check[]> {
+  const out: Check[] = [];
+  out.push(
+    e.SEND_SMS_HOOK_SECRET
+      ? { name: "Login codes hook", ok: true, detail: "SEND_SMS_HOOK_SECRET set (Supabase sends each login code to /api/auth/send-sms-hook)." }
+      : {
+          name: "Login codes hook",
+          ok: false,
+          detail: "SEND_SMS_HOOK_SECRET missing: nobody can get a login code.",
+          fix: "Follow docs/deploy-coolify.md step 5 (secret in the app and GOTRUE_HOOK_SEND_SMS_* in the Supabase compose file).",
+        },
+  );
+  if (e.WHATSAPP_MODE === "mock") {
+    out.push({
+      name: "WhatsApp",
+      ok: true,
+      detail: "demo (WHATSAPP_MODE=mock): login codes and order updates are NOT sent; they go to the practice inbox /dev/inbox.",
+      fix: "Follow docs/whatsapp-login.md, then set WHATSAPP_MODE=live and the WHATSAPP_* values.",
+    });
+    return out;
+  }
+  const tpl = `login code template "${e.WHATSAPP_OTP_TEMPLATE}" (${e.WHATSAPP_OTP_LANGUAGE})`;
+  if (!live) {
+    out.push({ name: "WhatsApp", ok: true, detail: `live; ${tpl}. Open /api/health?live=1 to check the Meta number and token.` });
+    return out;
+  }
+  try {
+    const url = `https://graph.facebook.com/${e.WHATSAPP_API_VERSION}/${encodeURIComponent(e.WHATSAPP_PHONE_NUMBER_ID)}?fields=display_phone_number,verified_name,quality_rating,code_verification_status`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${e.WHATSAPP_ACCESS_TOKEN}` }, signal: AbortSignal.timeout(8000) });
+    const body = (await res.json().catch(() => ({}))) as { display_phone_number?: string; verified_name?: string; quality_rating?: string; error?: { message?: string } };
+    if (!res.ok) throw new Error(`Meta answered ${res.status}: ${body.error?.message ?? "no details"}`);
+    out.push({ name: "WhatsApp", ok: true, detail: `live: sending from ${body.display_phone_number ?? "?"} (${body.verified_name ?? "no name"}, quality ${body.quality_rating ?? "?"}); ${tpl}.` });
+  } catch (err) {
+    out.push({
+      name: "WhatsApp",
+      ok: false,
+      detail: `live check failed: ${errText(err)}`,
+      fix: "401/190 = WHATSAPP_ACCESS_TOKEN expired or wrong (use a permanent System User token). 400/100 = wrong WHATSAPP_PHONE_NUMBER_ID (the Phone number ID, not the phone number).",
+    });
+  }
   return out;
 }

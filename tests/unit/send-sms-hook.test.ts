@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NOT_ON_WHATSAPP, NotOnWhatsAppError } from "@/lib/auth/otp/senders";
 import { signStandardWebhook } from "@/lib/auth/standard-webhooks";
 import { resetEnvCache } from "@/lib/env";
 
@@ -64,6 +65,13 @@ describe("POST /api/auth/send-sms-hook", () => {
     const res = await POST(request(valid));
     expect(res.status).toBe(502);
     expect(await res.json()).toMatchObject({ error: { http_code: 502 } });
+  });
+
+  it("tells the person when the number is not on WhatsApp", async () => {
+    send.mockRejectedValue(new NotOnWhatsAppError("code 131026"));
+    const res = await POST(request(valid));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { http_code: 422, message: NOT_ON_WHATSAPP } });
   });
 });
 

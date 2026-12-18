@@ -6,6 +6,7 @@ import { FallbackOtpSender, MockOtpSender, StubSmsOtpSender, WhatsAppOtpSender }
 import type { OtpSender } from "./types";
 
 export type { OtpSender } from "./types";
+export { NOT_ON_WHATSAPP, NotOnWhatsAppError } from "./senders";
 
 /** Builds the OtpSender for the current environment. */
 export function getOtpSender(): OtpSender {
@@ -28,7 +29,9 @@ export function getOtpSender(): OtpSender {
       phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID,
       accessToken: e.WHATSAPP_ACCESS_TOKEN,
     }),
+    { name: e.WHATSAPP_OTP_TEMPLATE, language: e.WHATSAPP_OTP_LANGUAGE },
   );
-  const sms = new StubSmsOtpSender();
-  return e.OTP_CHANNEL === "sms" ? new FallbackOtpSender([sms, whatsapp]) : new FallbackOtpSender([whatsapp, sms]);
+  // Codes go by WhatsApp only: there is no SMS provider, so an SMS fallback would only hide the real error.
+  if (e.OTP_CHANNEL === "whatsapp") return whatsapp;
+  return new FallbackOtpSender([new StubSmsOtpSender(), whatsapp]);
 }

@@ -4,20 +4,47 @@ import type { OtpSender, OtpSendResult } from "./types";
 
 export const OTP_TEMPLATE = "otp_code";
 
+/** Shown to the person when Meta says the number can't get WhatsApp messages. */
+export const NOT_ON_WHATSAPP = "This number doesn't seem to use WhatsApp. Enter the number you have WhatsApp on.";
+
+/**
+ * Meta error codes meaning "this number can't receive it": 131026 (not on WhatsApp / old app),
+ * 131030 (test number: recipient not on the allowed list), 1013 (invalid user).
+ */
+const UNDELIVERABLE = /"code":\s*(131026|131030|1013)\b/;
+
+/** Thrown when the code can't reach this number on WhatsApp, so the login page can say why. */
+export class NotOnWhatsAppError extends Error {
+  constructor(cause: string) {
+    super(NOT_ON_WHATSAPP);
+    this.name = "NotOnWhatsAppError";
+    this.cause = cause;
+  }
+}
+
 /** Default: WhatsApp authentication template with a copy-code button. */
 export class WhatsAppOtpSender implements OtpSender {
   readonly name = "whatsapp";
-  constructor(private readonly client: Pick<WhatsAppCloudClient, "sendTemplate">) {}
+  constructor(
+    private readonly client: Pick<WhatsAppCloudClient, "sendTemplate">,
+    private readonly template: { name: string; language: string } = { name: OTP_TEMPLATE, language: "en" },
+  ) {}
 
   async send(phoneE164: string, code: string): Promise<OtpSendResult> {
-    const { messageId } = await this.client.sendTemplate({
-      toE164: phoneE164,
-      template: OTP_TEMPLATE,
-      components: [
-        { type: "body", parameters: [{ type: "text", text: code }] },
-        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
-      ],
-    });
+    const { messageId } = await this.client
+      .sendTemplate({
+        toE164: phoneE164,
+        template: this.template.name,
+        language: this.template.language,
+        components: [
+          { type: "body", parameters: [{ type: "text", text: code }] },
+          { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
+        ],
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        throw UNDELIVERABLE.test(msg) ? new NotOnWhatsAppError(msg) : err;
+      });
     return { channel: "whatsapp", providerMessageId: messageId };
   }
 }

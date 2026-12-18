@@ -14,12 +14,15 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   return (
     <section className="space-y-4">
       <h1 className="text-3xl font-bold">Enter your code</h1>
-      <p className="text-muted-foreground">We sent a code to {formatPhone(phone)} on WhatsApp.</p>
+      <p className="text-muted-foreground">
+        Open <strong className="text-foreground">WhatsApp</strong> on {formatPhone(phone)}. We sent your code there from FaBraH. Tap{" "}
+        <strong className="text-foreground">Copy code</strong> and paste it below.
+      </p>
       <Card>
         <VerifyForm phone={phone} next={safeNext(next)} />
       </Card>
       <Link href="/login" className="inline-flex min-h-11 items-center text-sm underline">
-        Use a different number or resend
+        No message? Use a different WhatsApp number or resend
       </Link>
     </section>
   );

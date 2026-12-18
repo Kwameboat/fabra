@@ -20,6 +20,7 @@ export default async function ProfilePage() {
       <Card className="space-y-1">
         <p className="text-sm text-muted-foreground">Signed in as</p>
         <p className="text-lg font-semibold">{formatPhone(user.phone)}</p>
+        <p className="text-xs text-muted-foreground">Your WhatsApp number: login codes and order updates come here.</p>
         {credit > 0 ? (
           <p className="text-sm" data-testid="credit-balance">
             FaBraH credit: <strong>{formatMoney(credit)}</strong> (used automatically at checkout if you choose)
