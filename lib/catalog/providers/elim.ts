@@ -37,7 +37,8 @@ export class ElimProvider implements ProductProvider {
     try {
       raw = await this.api.request("POST", "/v2/products/detail", { platform: elimPlatform(platform), id: productId, lang: "en" });
     } catch (err) {
-      if (err instanceof ElimApiError && (err.status === 404 || err.status === 422)) throw new ProductNotFoundError(platform, productId);
+      // 400: Elim rejects plain numeric Taobao ids (it wants the mi_id from its own search results); show "not found" instead of an error page.
+      if (err instanceof ElimApiError && (err.status === 404 || err.status === 422 || (err.status === 400 && platform !== "1688"))) throw new ProductNotFoundError(platform, productId);
       throw err;
     }
     const p = obj(raw);

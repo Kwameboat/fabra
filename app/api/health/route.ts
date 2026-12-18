@@ -10,8 +10,10 @@ type Check = { name: string; ok: boolean; detail: string; fix?: string };
 /**
  * Plain-language setup check for a fresh deploy: open /api/health on a phone and it says which
  * setting or step is missing. Never prints secret values, only whether they are set.
+ * /api/health?live=1 also calls each live service once (one Elim search uses one API request).
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const live = new URL(req.url).searchParams.get("live") === "1";
   const checks: Check[] = [];
   let e: ReturnType<typeof env> | undefined;
   try {
@@ -108,9 +110,12 @@ export async function GET() {
     }
   }
 
+  if (e) checks.push(...(await integrationChecks(e, live)));
+
   const allOk = checks.every((c) => c.ok);
   const lines = [
     allOk ? "FaBraH setup: ALL OK" : "FaBraH setup: SOMETHING TO FIX",
+    live ? "(live service checks included)" : "Open /api/health?live=1 to also test the live services.",
     "",
     ...checks.flatMap((c) => [`${c.ok ? "OK     " : "PROBLEM"}  ${c.name}: ${c.detail}`, ...(c.fix ? [`         Fix: ${c.fix}`] : [])]),
   ];
@@ -118,4 +123,81 @@ export async function GET() {
     status: allOk ? 200 : 503,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+const errText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
+const trimSlash = (u: string) => (u.endsWith("/") ? u.slice(0, -1) : u);
+
+/** Which integrations are live or still on demo data, and with ?live=1 one real call to each. */
+async function integrationChecks(e: ReturnType<typeof env>, live: boolean): Promise<Check[]> {
+  const out: Check[] = [];
+  const demo = (name: string, setting: string, fix: string) => out.push({ name, ok: true, detail: `demo data (${setting}). Fine for testing.`, fix });
+
+  // Products
+  if (e.CATALOG_PROVIDER === "mock") demo("Products", "CATALOG_PROVIDER=mock", "For real products set CATALOG_PROVIDER=elim and ELIM_API_KEY.");
+  else if (!live) out.push({ name: "Products", ok: true, detail: `live (${e.CATALOG_PROVIDER}).` });
+  else {
+    try {
+      const { getCatalog } = await import("@/lib/catalog/service");
+      const items = await getCatalog().searchByText("phone case");
+      out.push({
+        name: "Products",
+        ok: items.length > 0,
+        detail: items.length
+          ? `live (${e.CATALOG_PROVIDER}): test search found ${items.length}, first "${items[0]!.titleEn.slice(0, 60)}".`
+          : `live (${e.CATALOG_PROVIDER}) but the test search found nothing.`,
+        fix: items.length ? undefined : "Check the Elim dashboard: plan quota left and that the key is active.",
+      });
+    } catch (err) {
+      out.push({
+        name: "Products",
+        ok: false,
+        detail: `live (${e.CATALOG_PROVIDER}) test search failed: ${errText(err)}`,
+        fix: "401/403 = wrong ELIM_API_KEY. 402/429 = Elim quota used up: buy a plan or credits in the Elim dashboard.",
+      });
+    }
+  }
+
+  // Exchange rates
+  if (e.FX_PROVIDER === "mock" || !e.FX_API_URL) demo("Exchange rates", "placeholder rates", "Set FX_PROVIDER=http and FX_API_URL=https://open.er-api.com/v6/latest/USD (free, no key).");
+  else if (!live) out.push({ name: "Exchange rates", ok: true, detail: "live." });
+  else {
+    try {
+      const { getFxProvider } = await import("@/lib/fx/service");
+      const r = await getFxProvider().fetchRates();
+      out.push({ name: "Exchange rates", ok: true, detail: `live: 1 CNY = GHS ${Number(r.CNY_GHS).toFixed(4)}, 1 USD = GHS ${Number(r.USD_GHS).toFixed(4)}.` });
+    } catch (err) {
+      out.push({ name: "Exchange rates", ok: false, detail: `live fetch failed: ${errText(err)}`, fix: "Check FX_API_URL." });
+    }
+  }
+
+  // AI assistant
+  if (e.AI_MODE === "mock") demo("AI assistant", "AI_MODE=mock", "For the real assistant set AI_MODE=openrouter and OPENROUTER_API_KEY.");
+  else if (!live) out.push({ name: "AI assistant", ok: true, detail: `live (OpenRouter, ${e.OPENROUTER_MODEL_AGENT}).` });
+  else {
+    try {
+      const base = trimSlash(e.OPENROUTER_BASE_URL);
+      const key = await fetch(`${base}/key`, { headers: { Authorization: `Bearer ${e.OPENROUTER_API_KEY}` }, signal: AbortSignal.timeout(8000) });
+      if (!key.ok) throw new Error(`OpenRouter key check answered ${key.status}`);
+      const credit = ((await key.json()) as { data?: { limit_remaining?: number | null } }).data?.limit_remaining;
+      const models = await fetch(`${base}/models`, { signal: AbortSignal.timeout(8000) });
+      const ids = models.ok ? new Set(((await models.json()) as { data: { id: string }[] }).data.map((m) => m.id)) : null;
+      const missing = ids ? [e.OPENROUTER_MODEL_AGENT, e.OPENROUTER_MODEL_FAST].filter((m) => !ids.has(m)) : [];
+      out.push({
+        name: "AI assistant",
+        ok: missing.length === 0,
+        detail: `live (OpenRouter): key works${typeof credit === "number" ? `, $${credit.toFixed(2)} of its limit left` : ""}${missing.length ? `; model not available: ${missing.join(", ")}` : `; model ${e.OPENROUTER_MODEL_AGENT}`}.`,
+        fix: missing.length ? "Delete OPENROUTER_MODEL_AGENT / OPENROUTER_MODEL_FAST in Coolify to use the defaults, or pick ids from openrouter.ai/models." : undefined,
+      });
+    } catch (err) {
+      out.push({ name: "AI assistant", ok: false, detail: `live check failed: ${errText(err)}`, fix: "401 = wrong OPENROUTER_API_KEY. 402 = add credit at openrouter.ai/settings/credits." });
+    }
+  }
+
+  // The rest: mode only.
+  if (e.PAYSTACK_MODE === "mock") demo("Payments", "PAYSTACK_MODE=mock", "Set PAYSTACK_MODE=live with Paystack keys when ready.");
+  else out.push({ name: "Payments", ok: true, detail: `live (Paystack ${e.PAYSTACK_SECRET_KEY.startsWith("sk_test_") ? "TEST" : "LIVE"} key).` });
+  if (e.WHATSAPP_MODE === "mock") demo("WhatsApp", "WHATSAPP_MODE=mock", "Set WHATSAPP_MODE=live with Meta Cloud API values when ready.");
+  else out.push({ name: "WhatsApp", ok: true, detail: "live." });
+  return out;
 }
