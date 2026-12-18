@@ -17,6 +17,8 @@ const schema = z.object({
   skuId: z.string().min(1).max(100),
   quantity: z.coerce.number().int().min(1).max(100_000),
   method: z.enum(["air", "sea"]),
+  /** Free-text colour/size choice for listings without an options list. */
+  note: z.string().trim().max(120).optional().transform((v) => v || undefined),
 });
 
 export interface QuoteFormState {
@@ -37,7 +39,7 @@ export async function getQuote(_prev: QuoteFormState, formData: FormData): Promi
     ({ quoteId } = await createQuote({
       userId: user?.id ?? null,
       method: parsed.data.method,
-      lines: [{ platform: parsed.data.platform, productId: parsed.data.productId, skuId: parsed.data.skuId, quantity: parsed.data.quantity }],
+      lines: [{ platform: parsed.data.platform, productId: parsed.data.productId, skuId: parsed.data.skuId, quantity: parsed.data.quantity, note: parsed.data.note }],
       request: { inputType: "url", rawInput: `${parsed.data.platform}:${parsed.data.productId}` },
     }));
   } catch (err) {

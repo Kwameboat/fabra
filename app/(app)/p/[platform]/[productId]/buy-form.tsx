@@ -54,6 +54,22 @@ export function BuyForm(product: Props) {
         </fieldset>
       ))}
 
+      {options.length === 0 ? (
+        <div className="space-y-2">
+          <label htmlFor="note" className="text-sm font-semibold">
+            Colour, size or style you want <span className="font-normal text-muted-foreground">(optional)</span>
+          </label>
+          <input
+            id="note"
+            name="note"
+            maxLength={120}
+            placeholder="e.g. Black, size 42"
+            className="h-11 w-full rounded-md border border-input bg-white px-3 text-base"
+          />
+          <p className="text-xs text-muted-foreground">This listing&apos;s options aren&apos;t shown here. Our buyer picks exactly what you write.</p>
+        </div>
+      ) : null}
+
       <div className="space-y-2">
         <label htmlFor="quantity" className="text-sm font-semibold">
           Quantity{product.moq > 1 ? ` (minimum ${product.moq})` : ""}

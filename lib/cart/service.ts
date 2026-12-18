@@ -20,6 +20,8 @@ export interface CartSnapshot {
   platformLabel: string;
   variantLabel: string;
   moq: number;
+  /** Customer's own colour/size choice, for listings without an options list. */
+  note?: string;
 }
 
 export async function listCart(userId: string) {
@@ -32,12 +34,15 @@ export async function cartCount(userId: string): Promise<number> {
 }
 
 /** Adds a product option to the cart (or adds to its quantity). Prices are worked out at quote time. */
-export async function addToCart(userId: string, line: { platform: Platform; productId: string; skuId: string; quantity: number }): Promise<void> {
+export async function addToCart(userId: string, line: { platform: Platform; productId: string; skuId: string; quantity: number; note?: string }): Promise<void> {
   const product = await getProductCached(line.platform, line.productId);
-  const [existing] = await db
-    .select()
-    .from(schema.cartItems)
-    .where(and(eq(schema.cartItems.userId, userId), eq(schema.cartItems.platform, line.platform), eq(schema.cartItems.productId, line.productId), eq(schema.cartItems.skuId, line.skuId)));
+  // Same option and same written choice → add to that line; a different choice gets its own line.
+  const existing = (
+    await db
+      .select()
+      .from(schema.cartItems)
+      .where(and(eq(schema.cartItems.userId, userId), eq(schema.cartItems.platform, line.platform), eq(schema.cartItems.productId, line.productId), eq(schema.cartItems.skuId, line.skuId)))
+  ).find((r) => ((r.productSnapshot as CartSnapshot).note ?? "") === (line.note ?? ""));
   const quantity = (existing?.quantity ?? 0) + line.quantity;
   const problem = validateLine(product, line.skuId, quantity);
   if (problem) throw new CartError(problem.message);
@@ -52,8 +57,9 @@ export async function addToCart(userId: string, line: { platform: Platform; prod
     titleEn: product.titleEn,
     image: product.images[0] ?? null,
     platformLabel: PLATFORM_LABELS[product.platform],
-    variantLabel: Object.values(variant.attributes).join(" · "),
+    variantLabel: [...Object.values(variant.attributes), ...(line.note ? [`Your choice: ${line.note}`] : [])].join(" · "),
     moq: product.moq,
+    ...(line.note ? { note: line.note } : {}),
   };
   await db.insert(schema.cartItems).values({ userId, platform: line.platform, productId: line.productId, skuId: line.skuId, quantity, productSnapshot: snapshot });
 }

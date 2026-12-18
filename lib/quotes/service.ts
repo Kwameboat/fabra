@@ -25,6 +25,8 @@ export interface QuoteLineRequest {
   platform: Platform;
   productId: string;
   skuId: string;
+  /** Customer's own colour/size choice (listings without an options list); shown to staff on the order. */
+  note?: string;
   quantity: number;
 }
 
@@ -138,7 +140,11 @@ export async function createQuote(input: CreateQuoteInput): Promise<{ quoteId: s
           platform: p.platform,
           productId: p.productId,
           skuId: line.skuId,
-          productSnapshot: { ...snapshot, selectedVariant: variant, platformLabel: PLATFORM_LABELS[p.platform] },
+          productSnapshot: {
+            ...snapshot,
+            selectedVariant: line.note ? { ...variant, attributes: { ...variant.attributes, "Your choice": line.note.slice(0, 120) } } : variant,
+            platformLabel: PLATFORM_LABELS[p.platform],
+          },
           quantity: it.quantity,
           unitPriceMinor: it.unitPriceFen,
           lineTotalMinor: it.lineTotalFen,
