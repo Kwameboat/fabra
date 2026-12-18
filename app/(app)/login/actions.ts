@@ -4,7 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNext, sendCodeSchema, verifyCodeSchema } from "@/lib/auth/login-schema";
-import { NOT_ON_WHATSAPP } from "@/lib/auth/otp/senders";
+import { NOT_ON_WHATSAPP, TOO_BUSY } from "@/lib/auth/otp/senders";
 import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/rate-limit";
@@ -32,6 +32,7 @@ export async function sendCode(_prev: FormState, formData: FormData): Promise<Fo
     logger.warn({ err: error.message }, "signInWithOtp failed");
     // Supabase passes our hook's message through, so "not on WhatsApp" reaches the person.
     if (error.message.includes(NOT_ON_WHATSAPP)) return { error: NOT_ON_WHATSAPP };
+    if (error.message.includes(TOO_BUSY)) return { error: TOO_BUSY };
     return { error: "We couldn't send your code on WhatsApp. Please try again." };
   }
   redirect(`/login/verify?phone=${encodeURIComponent(phone)}&next=${encodeURIComponent(safeNext(next))}`);

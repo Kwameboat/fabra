@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import type { WhatsAppCloudClient } from "@/lib/whatsapp/client";
+import { humanDelay, SendLimitError, type EvolutionClient } from "@/lib/whatsapp/evolution";
 import type { OtpSender, OtpSendResult } from "./types";
 
 export const OTP_TEMPLATE = "otp_code";
@@ -8,10 +9,23 @@ export const OTP_TEMPLATE = "otp_code";
 export const NOT_ON_WHATSAPP = "This number doesn't seem to use WhatsApp. Enter the number you have WhatsApp on.";
 
 /**
- * Meta error codes meaning "this number can't receive it": 131026 (not on WhatsApp / old app),
- * 131030 (test number: recipient not on the allowed list), 1013 (invalid user).
+ * "This number can't receive it": Meta codes 131026 (not on WhatsApp / old app), 131030 (test number:
+ * recipient not on the allowed list), 1013 (invalid user); Evolution API answers `"exists":false`.
  */
-const UNDELIVERABLE = /"code":\s*(131026|131030|1013)\b/;
+const UNDELIVERABLE = /"code":\s*(131026|131030|1013)\b|"exists":\s*false/;
+
+function rethrow(err: unknown): never {
+  const msg = err instanceof Error ? err.message : String(err);
+  throw UNDELIVERABLE.test(msg) ? new NotOnWhatsAppError(msg) : err;
+}
+
+/** Login code text when the provider sends plain messages (Evolution). Same wording as Meta's template. */
+export function otpText(code: string): string {
+  return `*${code}* is your FaBraH verification code. It expires in 10 minutes. For your security, do not share this code.`;
+}
+
+/** Shown when a WhatsApp safety limit holds a code back. */
+export const TOO_BUSY = "Too many codes are going out right now. Please wait a minute and try again.";
 
 /** Thrown when the code can't reach this number on WhatsApp, so the login page can say why. */
 export class NotOnWhatsAppError extends Error {
@@ -41,10 +55,31 @@ export class WhatsAppOtpSender implements OtpSender {
           { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
         ],
       })
-      .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : String(err);
-        throw UNDELIVERABLE.test(msg) ? new NotOnWhatsAppError(msg) : err;
-      });
+      .catch(rethrow);
+    return { channel: "whatsapp", providerMessageId: messageId };
+  }
+}
+
+/**
+ * Evolution API: the code as a short plain WhatsApp message (no links) from the linked number, only to
+ * someone who just asked for it, after the safety limits pass and a short human-like pause.
+ */
+export class EvolutionOtpSender implements OtpSender {
+  readonly name = "whatsapp-evolution";
+  constructor(
+    private readonly client: Pick<EvolutionClient, "sendText">,
+    private readonly checkLimits: (phoneE164: string) => Promise<void> = async () => {},
+  ) {}
+
+  async send(phoneE164: string, code: string): Promise<OtpSendResult> {
+    try {
+      await this.checkLimits(phoneE164);
+    } catch (err) {
+      throw err instanceof SendLimitError ? new SendLimitError(TOO_BUSY) : err;
+    }
+    const { messageId } = await this.client
+      .sendText(phoneE164, otpText(code), { delayMs: humanDelay("code") })
+      .catch(rethrow);
     return { channel: "whatsapp", providerMessageId: messageId };
   }
 }

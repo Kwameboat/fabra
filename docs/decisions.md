@@ -208,3 +208,10 @@ WhatsApp-then-SMS fallback was dropped because no SMS provider exists: the stub 
 Meta's real error. When Meta answers that a number can't get WhatsApp (131026, 131030, 1013) the login page
 says so. Template name/language are settings (`WHATSAPP_OTP_TEMPLATE`, `WHATSAPP_OTP_LANGUAGE`). Supabase's
 hook is still called "Send SMS"; it is the only phone-code hook GoTrue offers. Setup: docs/whatsapp-login.md.
+
+Same day the person asked to send through Evolution API instead of Meta, "following WhatsApp's rules so it
+won't be banned". Added `WHATSAPP_PROVIDER=evolution` (login codes and order updates as plain text + link).
+Evolution's QR/Baileys link can't be fully within WhatsApp's terms, so it ships with safeguards: send only on
+request or to opted-in customers, limits per minute/day/customer (`EVOLUTION_MAX_*`, Postgres `rate_limits`),
+random typing delay, short code text with no link. Meta stays the default and the compliant route; switching
+is settings only. Inbound customer messages (assistant) are still Meta-only. See docs/whatsapp-evolution.md.

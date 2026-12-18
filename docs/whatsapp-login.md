@@ -5,6 +5,9 @@ FaBraH asks for the customer's **WhatsApp number** when they sign in or create a
 to `/api/auth/send-sms-hook`, which sends it with Meta's WhatsApp Cloud API using an approved
 **Authentication** template with a **Copy code** button.
 
+This page is the official route (Meta Cloud API, `WHATSAPP_PROVIDER=meta`). The cheaper self-hosted
+route through Evolution API, and why it carries a ban risk, is in `docs/whatsapp-evolution.md`.
+
 Until the steps below are done (`WHATSAPP_MODE=mock`), no message leaves the server: codes land in the
 practice inbox `/dev/inbox` (only visible with `DEV_TOOLS=true`, for testing).
 

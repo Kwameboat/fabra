@@ -28,6 +28,16 @@ const serverSchema = z.object({
   SMS_PROVIDER: z.enum(["stub"]).default("stub"),
 
   WHATSAPP_MODE: z.enum(["mock", "live"]).default("mock"),
+  /** meta: official Cloud API (templates, Meta fees). evolution: self-hosted Evolution API (unofficial, ban risk). */
+  WHATSAPP_PROVIDER: z.enum(["meta", "evolution"]).default("meta"),
+  /** Evolution API: server address, its global API key (AUTHENTICATION_API_KEY) and the instance name. */
+  EVOLUTION_API_URL: z.string().default(""),
+  EVOLUTION_API_KEY: z.string().default(""),
+  EVOLUTION_INSTANCE: z.string().default(""),
+  /** Evolution safety limits (ban protection): whole number per minute / per day, and per customer per day. */
+  EVOLUTION_MAX_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  EVOLUTION_MAX_PER_DAY: z.coerce.number().int().positive().default(300),
+  EVOLUTION_MAX_PER_NUMBER_PER_DAY: z.coerce.number().int().positive().default(8),
   WHATSAPP_API_VERSION: z.string().default("v23.0"),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
   WHATSAPP_ACCESS_TOKEN: z.string().default(""),
@@ -135,7 +145,10 @@ const serverSchema = z.object({
   SENTRY_ENVIRONMENT: z.string().optional(),
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.05),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
-  NEXT_PUBLIC_POSTHOG_HOST: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().default("https://eu.i.posthog.com")),
+  NEXT_PUBLIC_POSTHOG_HOST: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().default("https://eu.i.posthog.com"),
+  ),
 
   DEV_TOOLS: bool,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
@@ -146,7 +159,22 @@ export type ServerEnv = z.infer<typeof serverSchema>;
 let cached: ServerEnv | undefined;
 
 /** Settings that pick a mode: matched case-insensitively, so "Apify" or "LIVE" work too. */
-const MODE_KEYS = new Set(["OTP_CHANNEL", "SMS_PROVIDER", "WHATSAPP_MODE", "CATALOG_PROVIDER", "CATALOG_FALLBACK", "APIFY_PLATFORM", "FX_PROVIDER", "PAYSTACK_MODE", "STORAGE_MODE", "PARTNER_DEFAULT", "JOBS_MODE", "AI_MODE", "LOG_LEVEL"]);
+const MODE_KEYS = new Set([
+  "OTP_CHANNEL",
+  "SMS_PROVIDER",
+  "WHATSAPP_MODE",
+  "WHATSAPP_PROVIDER",
+  "CATALOG_PROVIDER",
+  "CATALOG_FALLBACK",
+  "APIFY_PLATFORM",
+  "FX_PROVIDER",
+  "PAYSTACK_MODE",
+  "STORAGE_MODE",
+  "PARTNER_DEFAULT",
+  "JOBS_MODE",
+  "AI_MODE",
+  "LOG_LEVEL",
+]);
 
 /**
  * Forgives copy-paste slips in hosting dashboards: surrounding spaces and quotes are dropped from
@@ -160,7 +188,8 @@ export function cleanEnv(source: Record<string, string | undefined>): Record<str
       continue;
     }
     let s = v.trim();
-    if (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))) s = s.slice(1, -1).trim();
+    if (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))))
+      s = s.slice(1, -1).trim();
     out[k] = MODE_KEYS.has(k) ? s.toLowerCase() : s;
   }
   return out;
@@ -181,19 +210,33 @@ export function env(): ServerEnv {
 /** Fail fast when an integration is switched to live without its secrets. */
 function assertLiveConfig(e: ServerEnv) {
   const usesElim = e.CATALOG_PROVIDER === "elim" || e.CATALOG_FALLBACK === "elim" || e.PARTNER_DEFAULT === "elim";
-  if (usesElim && (!e.ELIM_API_URL || !e.ELIM_API_KEY)) throw new Error("ELIM_API_URL and ELIM_API_KEY are required to use Elim");
-  if ((e.CATALOG_PROVIDER === "apify" || e.CATALOG_FALLBACK === "apify") && !e.APIFY_TOKEN) throw new Error("APIFY_TOKEN is required to use Apify");
-  if ((e.CATALOG_PROVIDER === "otapi" || e.CATALOG_FALLBACK === "otapi") && !e.OTAPI_INSTANCE_KEY) throw new Error("OTAPI_INSTANCE_KEY is required to use OTAPI");
-  if (e.PARTNER_DEFAULT === "buyeasy" && (!e.BUYEASY_APP_KEY || !e.BUYEASY_TOKEN)) throw new Error("BUYEASY_APP_KEY and BUYEASY_TOKEN are required when PARTNER_DEFAULT=buyeasy");
-  if (e.PARTNER_DEFAULT !== "manual" && (!e.CHINA_WAREHOUSE_ADDRESS || !e.CHINA_WAREHOUSE_PHONE)) throw new Error("CHINA_WAREHOUSE_* is required when a purchasing partner is the default");
-  if (e.JOBS_MODE === "inngest" && (!e.INNGEST_EVENT_KEY || !e.INNGEST_SIGNING_KEY)) throw new Error("INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY are required when JOBS_MODE=inngest");
-  if (e.STORAGE_MODE === "supabase" && !e.SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_MODE=supabase");
-  if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY) throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
+  if (usesElim && (!e.ELIM_API_URL || !e.ELIM_API_KEY))
+    throw new Error("ELIM_API_URL and ELIM_API_KEY are required to use Elim");
+  if ((e.CATALOG_PROVIDER === "apify" || e.CATALOG_FALLBACK === "apify") && !e.APIFY_TOKEN)
+    throw new Error("APIFY_TOKEN is required to use Apify");
+  if ((e.CATALOG_PROVIDER === "otapi" || e.CATALOG_FALLBACK === "otapi") && !e.OTAPI_INSTANCE_KEY)
+    throw new Error("OTAPI_INSTANCE_KEY is required to use OTAPI");
+  if (e.PARTNER_DEFAULT === "buyeasy" && (!e.BUYEASY_APP_KEY || !e.BUYEASY_TOKEN))
+    throw new Error("BUYEASY_APP_KEY and BUYEASY_TOKEN are required when PARTNER_DEFAULT=buyeasy");
+  if (e.PARTNER_DEFAULT !== "manual" && (!e.CHINA_WAREHOUSE_ADDRESS || !e.CHINA_WAREHOUSE_PHONE))
+    throw new Error("CHINA_WAREHOUSE_* is required when a purchasing partner is the default");
+  if (e.JOBS_MODE === "inngest" && (!e.INNGEST_EVENT_KEY || !e.INNGEST_SIGNING_KEY))
+    throw new Error("INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY are required when JOBS_MODE=inngest");
+  if (e.STORAGE_MODE === "supabase" && !e.SUPABASE_SERVICE_ROLE_KEY)
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required when STORAGE_MODE=supabase");
+  if (e.PAYSTACK_MODE === "live" && !e.PAYSTACK_SECRET_KEY)
+    throw new Error("PAYSTACK_SECRET_KEY is required when PAYSTACK_MODE=live");
   if (e.FX_PROVIDER === "http" && !e.FX_API_URL) throw new Error("FX_API_URL is required when FX_PROVIDER=http");
-  if (e.AI_MODE === "openrouter" && !e.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is required when AI_MODE=openrouter");
+  if (e.AI_MODE === "openrouter" && !e.OPENROUTER_API_KEY)
+    throw new Error("OPENROUTER_API_KEY is required when AI_MODE=openrouter");
   if (e.WHATSAPP_MODE === "live") {
-    for (const k of ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const) {
-      if (!e[k]) throw new Error(`${k} is required when WHATSAPP_MODE=live`);
+    const keys =
+      e.WHATSAPP_PROVIDER === "evolution"
+        ? (["EVOLUTION_API_URL", "EVOLUTION_API_KEY", "EVOLUTION_INSTANCE"] as const)
+        : (["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"] as const);
+    for (const k of keys) {
+      if (!e[k])
+        throw new Error(`${k} is required when WHATSAPP_MODE=live and WHATSAPP_PROVIDER=${e.WHATSAPP_PROVIDER}`);
     }
   }
 }
