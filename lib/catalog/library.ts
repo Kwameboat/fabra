@@ -146,3 +146,13 @@ export async function setCatalogueHidden(platform: Platform, productId: string, 
     .set({ hidden })
     .where(and(eq(schema.catalogProducts.platform, platform), eq(schema.catalogProducts.productId, productId)));
 }
+
+/** One saved product (hidden ones too), or null. */
+export async function getSavedProduct(platform: Platform, productId: string): Promise<ProductSummary | null> {
+  const [r] = await db
+    .select()
+    .from(schema.catalogProducts)
+    .where(and(eq(schema.catalogProducts.platform, platform), eq(schema.catalogProducts.productId, productId)))
+    .limit(1);
+  return r ? { platform: r.platform, productId: r.productId, titleEn: r.titleEn, image: r.image, priceFen: r.priceFen, moq: r.moq, sellerRating: r.sellerRating ?? null } : null;
+}

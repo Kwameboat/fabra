@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { saveProducts, searchCatalogue, searchKey } from "./library";
 import { MockProvider } from "./mock-provider";
+import { ApifyProvider } from "./providers/apify";
 import { ElimProvider } from "./providers/elim";
 import { FallbackProvider } from "./providers/fallback";
 import { OtapiProvider } from "./providers/otapi";
@@ -18,8 +19,10 @@ let provider: ProductProvider | undefined;
 export function getCatalog(): ProductProvider {
   if (!provider) {
     const e = env();
-    const make = (name: "mock" | "elim" | "otapi"): ProductProvider =>
-      name === "elim"
+    const make = (name: "mock" | "elim" | "otapi" | "apify"): ProductProvider =>
+      name === "apify"
+        ? new ApifyProvider({ token: e.APIFY_TOKEN, actor: e.APIFY_ACTOR, platform: e.APIFY_PLATFORM, maxItems: e.APIFY_MAX_ITEMS })
+        : name === "elim"
         ? new ElimProvider({ baseUrl: e.ELIM_API_URL, apiKey: e.ELIM_API_KEY })
         : name === "otapi"
           ? new OtapiProvider({ baseUrl: e.OTAPI_BASE_URL, instanceKey: e.OTAPI_INSTANCE_KEY })

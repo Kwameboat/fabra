@@ -134,7 +134,7 @@ async function integrationChecks(e: ReturnType<typeof env>, live: boolean): Prom
   const demo = (name: string, setting: string, fix: string) => out.push({ name, ok: true, detail: `demo data (${setting}). Fine for testing.`, fix });
 
   // Products
-  if (e.CATALOG_PROVIDER === "mock") demo("Products", "CATALOG_PROVIDER=mock", "For real products set CATALOG_PROVIDER=elim and ELIM_API_KEY.");
+  if (e.CATALOG_PROVIDER === "mock") demo("Products", "CATALOG_PROVIDER=mock", "For real products set CATALOG_PROVIDER=apify and APIFY_TOKEN (or elim and ELIM_API_KEY).");
   else if (!live) out.push({ name: "Products", ok: true, detail: `live (${e.CATALOG_PROVIDER}).` });
   else {
     try {
@@ -146,16 +146,21 @@ async function integrationChecks(e: ReturnType<typeof env>, live: boolean): Prom
         detail: items.length
           ? `live (${e.CATALOG_PROVIDER}): test search found ${items.length}, first "${items[0]!.titleEn.slice(0, 60)}".`
           : `live (${e.CATALOG_PROVIDER}) but the test search found nothing.`,
-        fix: items.length ? undefined : "Check the Elim dashboard: plan quota left and that the key is active.",
+        fix: items.length ? undefined : "The test search found nothing: check the provider dashboard (credit left, key active).",
       });
     } catch (err) {
       out.push({
         name: "Products",
         ok: false,
         detail: `live (${e.CATALOG_PROVIDER}) test search failed: ${errText(err)}`,
-        fix: /request limit|quota|credit/i.test(errText(err))
-          ? "Elim quota used up: buy a plan (Individual $10/month) or credits in the Elim dashboard, then reload this page."
-          : "401/403 = wrong ELIM_API_KEY. Otherwise check the Elim dashboard.",
+        fix:
+          e.CATALOG_PROVIDER === "apify"
+            ? /\(40[13]\)/.test(errText(err))
+              ? "Wrong APIFY_TOKEN: copy it again from Apify Console > Settings > API & Integrations."
+              : "Check Apify Console > Billing (credit left) and the actor's last run under Runs."
+            : /request limit|quota|credit/i.test(errText(err))
+              ? "Elim quota used up: buy a plan (Individual $10/month) or credits in the Elim dashboard, then reload this page."
+              : "401/403 = wrong ELIM_API_KEY. Otherwise check the Elim dashboard.",
       });
     }
   }
