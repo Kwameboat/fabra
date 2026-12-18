@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import type { Platform, ProductProvider, ProductSummary } from "./types";
@@ -64,7 +64,21 @@ export async function saveProducts(provider: string, items: ProductSummary[]) {
   if (!unique.length) return;
   await db
     .insert(schema.catalogProducts)
-    .values(unique.map((p) => ({ platform: p.platform, productId: p.productId, titleEn: p.titleEn, image: p.image, priceFen: p.priceFen, moq: p.moq, sellerRating: p.sellerRating, provider })))
+    .values(
+      unique.map((p) => ({
+        platform: p.platform,
+        productId: p.productId,
+        titleEn: p.titleEn,
+        image: p.image,
+        priceFen: p.priceFen,
+        moq: p.moq,
+        sellerRating: p.sellerRating,
+        sellerName: p.sellerName ?? null,
+        trusted: p.trusted ?? false,
+        priceTiers: p.priceTiers ?? [],
+        provider,
+      })),
+    )
     .onConflictDoUpdate({
       target: [schema.catalogProducts.platform, schema.catalogProducts.productId],
       set: {
@@ -73,6 +87,9 @@ export async function saveProducts(provider: string, items: ProductSummary[]) {
         priceFen: sql`excluded.price_fen`,
         moq: sql`excluded.moq`,
         sellerRating: sql`excluded.seller_rating`,
+        sellerName: sql`excluded.seller_name`,
+        trusted: sql`excluded.trusted`,
+        priceTiers: sql`excluded.price_tiers`,
         provider: sql`excluded.provider`,
         timesSeen: sql`${schema.catalogProducts.timesSeen} + 1`,
         lastSeenAt: new Date(),
@@ -96,16 +113,19 @@ export async function localSearch(query: string, platform?: Platform): Promise<{
     price_fen: number;
     moq: number;
     seller_rating: string | null;
+    seller_name: string | null;
+    trusted: boolean;
+    price_tiers: { minQty: number; priceFen: number }[];
     all_words: boolean;
   }>(sql`
     with q as (
       select websearch_to_tsquery('english', ${q}) as qa,
              (select string_agg(quote_literal(l), ' | ') from unnest(tsvector_to_array(to_tsvector('english', ${q}))) as l) as any_words
     )
-    select platform, product_id, title_en, image, price_fen, moq, seller_rating, (tsv @@ q.qa) as all_words
+    select platform, product_id, title_en, image, price_fen, moq, seller_rating, seller_name, trusted, price_tiers, (tsv @@ q.qa) as all_words
     from catalog_products, q
     where not hidden and q.any_words is not null and tsv @@ to_tsquery('simple', q.any_words) ${platformFilter}
-    order by all_words desc, ts_rank(tsv, to_tsquery('simple', q.any_words)) desc, times_seen desc, last_seen_at desc
+    order by all_words desc, trusted desc, ts_rank(tsv, to_tsquery('simple', q.any_words)) desc, times_seen desc, last_seen_at desc
     limit ${MAX_RESULTS}
   `);
   return rows.map((r) => ({
@@ -118,6 +138,7 @@ export async function localSearch(query: string, platform?: Platform): Promise<{
       priceFen: Number(r.price_fen),
       moq: Number(r.moq),
       sellerRating: r.seller_rating === null ? null : Number(r.seller_rating),
+      ...extras(r.seller_name, r.trusted, r.price_tiers),
     },
   }));
 }
@@ -154,5 +175,41 @@ export async function getSavedProduct(platform: Platform, productId: string): Pr
     .from(schema.catalogProducts)
     .where(and(eq(schema.catalogProducts.platform, platform), eq(schema.catalogProducts.productId, productId)))
     .limit(1);
-  return r ? { platform: r.platform, productId: r.productId, titleEn: r.titleEn, image: r.image, priceFen: r.priceFen, moq: r.moq, sellerRating: r.sellerRating ?? null } : null;
+  return r
+    ? {
+        platform: r.platform,
+        productId: r.productId,
+        titleEn: r.titleEn,
+        image: r.image,
+        priceFen: r.priceFen,
+        moq: r.moq,
+        sellerRating: r.sellerRating ?? null,
+        ...extras(r.sellerName, r.trusted, r.priceTiers as { minQty: number; priceFen: number }[]),
+      }
+    : null;
+}
+
+/** Optional summary fields, left out when empty so plain summaries stay plain. */
+function extras(sellerName: string | null, trusted: boolean, priceTiers: { minQty: number; priceFen: number }[] | null): Partial<ProductSummary> {
+  return { ...(sellerName ? { sellerName } : {}), ...(trusted ? { trusted } : {}), ...(priceTiers?.length ? { priceTiers } : {}) };
+}
+
+/** Most-seen visible catalogue products, trusted sellers first (home page "Trending" without paid searches). */
+export async function popularProducts(limit: number): Promise<ProductSummary[]> {
+  const rows = await db
+    .select()
+    .from(schema.catalogProducts)
+    .where(eq(schema.catalogProducts.hidden, false))
+    .orderBy(desc(schema.catalogProducts.timesSeen), desc(schema.catalogProducts.trusted), desc(schema.catalogProducts.lastSeenAt))
+    .limit(limit);
+  return rows.map((r) => ({
+    platform: r.platform,
+    productId: r.productId,
+    titleEn: r.titleEn,
+    image: r.image,
+    priceFen: r.priceFen,
+    moq: r.moq,
+    sellerRating: r.sellerRating ?? null,
+    ...extras(r.sellerName, r.trusted, r.priceTiers as { minQty: number; priceFen: number }[]),
+  }));
 }

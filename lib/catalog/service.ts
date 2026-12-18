@@ -21,7 +21,7 @@ export function getCatalog(): ProductProvider {
     const e = env();
     const make = (name: "mock" | "elim" | "otapi" | "apify"): ProductProvider =>
       name === "apify"
-        ? new ApifyProvider({ token: e.APIFY_TOKEN, actor: e.APIFY_ACTOR, platform: e.APIFY_PLATFORM, maxItems: e.APIFY_MAX_ITEMS })
+        ? new ApifyProvider({ token: e.APIFY_TOKEN, actor: e.APIFY_ACTOR, actor1688: e.APIFY_1688_ACTOR, platform: e.APIFY_PLATFORM, maxItems: e.APIFY_MAX_ITEMS })
         : name === "elim"
         ? new ElimProvider({ baseUrl: e.ELIM_API_URL, apiKey: e.ELIM_API_KEY })
         : name === "otapi"

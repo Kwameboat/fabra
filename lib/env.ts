@@ -41,9 +41,12 @@ const serverSchema = z.object({
   /** Apify (apify.com): API token from Settings > API & Integrations, and the scraper actor to run. */
   APIFY_TOKEN: z.string().default(""),
   APIFY_ACTOR: z.string().default("cliqtomedia~taobao-1688-scraper"),
-  /** Marketplace searched by keyword: taobao (retail, one piece) or 1688 (wholesale). */
-  APIFY_PLATFORM: z.enum(["taobao", "1688"]).default("taobao"),
-  APIFY_MAX_ITEMS: z.coerce.number().int().min(1).max(100).default(20),
+  /** 1688 search actor: returns MOQ, price breaks, years on 1688 and certification. */
+  APIFY_1688_ACTOR: z.string().default("t3code~1688-product-search-scraper"),
+  /** Marketplaces searched by keyword: both, taobao (retail, one piece) or 1688 (wholesale). */
+  APIFY_PLATFORM: z.enum(["both", "taobao", "1688"]).default("both"),
+  /** Products per marketplace per paid search (each row is billed). */
+  APIFY_MAX_ITEMS: z.coerce.number().int().min(1).max(100).default(12),
   OTAPI_BASE_URL: z.string().default("https://otapi.net/service-json/"),
   OTAPI_INSTANCE_KEY: z.string().default(""),
   /** Elim (elim.asia): one key for the Product and Order APIs. Base URL from the Elim dashboard. */

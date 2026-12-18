@@ -21,7 +21,7 @@ const row = (itemId: string, extra: Record<string, unknown> = {}) => ({
 
 describe.skipIf(!url)("ApifyProvider", async () => {
   const sql = postgres(url ?? "", { max: 1 });
-  const { ApifyProvider, mapApifyRow } = await import("@/lib/catalog/providers/apify");
+  const { ApifyProvider, mapApifyRow, map1688Row } = await import("@/lib/catalog/providers/apify");
   const { saveProducts } = await import("@/lib/catalog/library");
   const { ProductNotFoundError } = await import("@/lib/catalog/types");
 
@@ -32,7 +32,7 @@ describe.skipIf(!url)("ApifyProvider", async () => {
     calls.push({ url: String(input), auth: new Headers(init?.headers).get("authorization"), body: JSON.parse(String(init?.body)) });
     return new Response(JSON.stringify(status === 200 ? reply : { error: { message: "Monthly usage hard limit exceeded" } }), { status });
   }) as typeof fetch;
-  const apify = new ApifyProvider({ token: "tok", actor: "cliqtomedia~taobao-1688-scraper", platform: "taobao", maxItems: 20, fetchImpl, baseUrl: "https://apify.test/v2" });
+  const apify = new ApifyProvider({ token: "tok", actor: "cliqtomedia~taobao-1688-scraper", actor1688: "t3code~1688-product-search-scraper", platform: "taobao", maxItems: 20, fetchImpl, baseUrl: "https://apify.test/v2" });
 
   const cleanup = () => sql`delete from public.catalog_products where product_id like '88%'`;
   beforeAll(cleanup);
@@ -47,9 +47,10 @@ describe.skipIf(!url)("ApifyProvider", async () => {
     expect(calls[0]!.url).toBe("https://apify.test/v2/acts/cliqtomedia~taobao-1688-scraper/run-sync-get-dataset-items?timeout=120&clean=true");
     expect(calls[0]!.auth).toBe("Bearer tok");
     expect(calls[0]!.body).toEqual({ platform: "taobao", keywords: ["wireless earbuds"], maxItems: 20 });
+    // Tmall stores count as trusted sellers and come first.
     expect(items).toEqual([
+      { platform: "tmall", productId: "882", titleEn: "Wireless earbuds 882", image: "https://img.alicdn.com/882.jpg", priceFen: 1200, moq: 1, sellerRating: null, trusted: true },
       { platform: "taobao", productId: "881", titleEn: "Wireless earbuds 881", image: "https://img.alicdn.com/881.jpg", priceFen: 3590, moq: 1, sellerRating: null },
-      { platform: "tmall", productId: "882", titleEn: "Wireless earbuds 882", image: "https://img.alicdn.com/882.jpg", priceFen: 1200, moq: 1, sellerRating: null },
     ]);
   });
 
@@ -74,5 +75,82 @@ describe.skipIf(!url)("ApifyProvider", async () => {
     status = 402;
     await expect(apify.searchByText("kettle")).rejects.toThrow(/402.*hard limit/);
     status = 200;
+  });
+
+  it("maps 1688 rows with MOQ, price breaks and the trusted flag", () => {
+    const r = {
+      offerId: "889",
+      title: "LED strip 5m",
+      minPrice: 4.2,
+      priceTiers: [
+        { minQuantity: 100, price: "4.20" },
+        { minQuantity: 2, price: "5.50" },
+      ],
+      minOrderQuantity: "2件",
+      images: ["https://cbu01.alicdn.com/889.jpg"],
+      companyName: "Shenzhen Bright Co.",
+      yearsOnPlatform: "5年",
+      isCertified: true,
+    };
+    expect(map1688Row(r)).toEqual({
+      platform: "1688",
+      productId: "889",
+      titleEn: "LED strip 5m",
+      image: "https://cbu01.alicdn.com/889.jpg",
+      priceFen: 550,
+      moq: 2,
+      sellerRating: null,
+      trusted: true,
+      priceTiers: [
+        { minQty: 2, priceFen: 550 },
+        { minQty: 100, priceFen: 420 },
+      ],
+      sellerName: "Shenzhen Bright Co.",
+    });
+    expect(map1688Row({ ...r, yearsOnPlatform: 1 })?.trusted).toBeUndefined();
+  });
+
+  it("searches both marketplaces in parallel, trusted sellers first, and keeps going if one fails", async () => {
+    const both = new ApifyProvider({
+      token: "tok",
+      actor: "cliqtomedia~taobao-1688-scraper",
+      actor1688: "t3code~1688-product-search-scraper",
+      platform: "both",
+      maxItems: 12,
+      baseUrl: "https://apify.test/v2",
+      fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        if (String(input).includes("t3code")) {
+          expect(body).toEqual({ query: "led", maxItems: 12 });
+          return new Response(JSON.stringify([{ offerId: "8811", title: "A", minPrice: 1, images: ["https://x/a.jpg"] }, { offerId: "8812", title: "B", minPrice: 2, images: ["https://x/b.jpg"], isCertified: true, yearsOnPlatform: 4 }]));
+        }
+        return new Response(JSON.stringify([row("8813", { shopType: "tmall" }), row("8814")]));
+      }) as typeof fetch,
+    });
+    const items = await both.searchByText("led");
+    expect(items.map((i) => i.productId)).toEqual(["8813", "8812", "8811", "8814"]);
+
+    const oneDown = new ApifyProvider({
+      token: "tok",
+      actor: "cliqtomedia~taobao-1688-scraper",
+      actor1688: "t3code~1688-product-search-scraper",
+      platform: "both",
+      maxItems: 12,
+      baseUrl: "https://apify.test/v2",
+      fetchImpl: (async (input: RequestInfo | URL) =>
+        String(input).includes("t3code") ? new Response("{}", { status: 500 }) : new Response(JSON.stringify([row("8815")]))) as typeof fetch,
+    });
+    expect((await oneDown.searchByText("led")).map((i) => i.productId)).toEqual(["8815"]);
+  });
+
+  it("builds 1688 product pages with MOQ and price breaks from the catalogue", async () => {
+    await saveProducts("apify", [map1688Row({ offerId: "8816", title: "Wig", priceTiers: [{ minQuantity: 3, price: 30 }, { minQuantity: 50, price: 25 }], minOrderQuantity: 3, images: ["https://x/w.jpg"] })!]);
+    const p = await apify.getProduct("1688", "8816");
+    expect(p.moq).toBe(3);
+    expect(p.priceTiers).toEqual([
+      { minQty: 3, priceFen: 3000 },
+      { minQty: 50, priceFen: 2500 },
+    ]);
+    expect(p.variants[0]!.priceFen).toBe(3000);
   });
 });

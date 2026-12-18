@@ -57,6 +57,13 @@
       "when": 1797561338972,
       "tag": "20261218023538_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797564211873,
+      "tag": "20261218032331_catalog_sellers",
+      "breakpoints": true
     }
   ]
 }

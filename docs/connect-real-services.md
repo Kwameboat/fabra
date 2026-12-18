@@ -11,7 +11,7 @@ press **Save**, then press **Redeploy**. When it shows Running, open
 | # | Service | What it gives you | Cost | Time |
 | --- | --- | --- | --- | --- |
 | 1 | Exchange rates | Real cedi prices | Free, no account | 1 minute |
-| 2 | Apify (or Elim) | Real Taobao / 1688 products | Apify: $5 free each month, about 4 US cents per new search | 10 minutes |
+| 2 | Apify (or Elim) | Real 1688 + Taobao products | Apify: $5 free each month, about 5 US cents per new search | 10 minutes |
 | 3 | OpenRouter | The real AI assistant | Pay as you go, start with $5 | 10 minutes |
 | 4 | Paystack (test mode) | Real checkout screens, no real money | Free | 15 minutes |
 | 5 | Paystack (live) | Real MoMo and card payments | Fee per payment | Days (business checks) |
@@ -30,8 +30,8 @@ The rate updates once a day. FaBraH adds its FX margin on top (`fx_margin_bps` i
 
 ## 2. Apify: real products (works with a Ghana card)
 
-Elim top-ups can't be paid from Ghana, so FaBraH can use Apify instead. Apify runs a ready-made
-Taobao/1688 scraper and charges per product found.
+Elim top-ups can't be paid from Ghana, so FaBraH can use Apify instead. Apify runs two ready-made
+scrapers, one for 1688 and one for Taobao/Tmall, and charges per product found.
 
 1. On your phone, open Chrome and go to **https://console.apify.com/sign-up**. Tap
    **Sign up with Google** (or use email and confirm it).
@@ -45,13 +45,24 @@ CATALOG_PROVIDER=apify
 APIFY_TOKEN=paste-the-token-here
 ```
 
-**Cost:** each new search runs the scraper once (about $0.04 for 20 products). The FaBraH catalogue
-answers repeat and similar searches for free, so the $5 free credit covers roughly 100 new searches
-a month. When you need more, add a card under **Billing** (Visa/Mastercard from Ghana work) and pick
-a plan; set a monthly spending limit there too.
+5. Redeploy, then run `pnpm db:deploy` in Coolify > app > Terminal (adds the seller columns).
 
-**How it differs from Elim:**
-- Searches Taobao (shops that sell single pieces). To search 1688 wholesale instead, add `APIFY_PLATFORM=1688`.
+**What customers see:** every new search covers 1688 and Taobao, labelled on each product.
+1688 products show the minimum order and bulk price breaks, and quotes enforce the minimum.
+Tmall stores and certified 1688 suppliers with 3+ years on 1688 get a **Trusted seller** badge
+and are listed first.
+
+**Keeping the cost down (built in):**
+- Only searches for new words are paid: about 12 products from each site, roughly $0.05 a search.
+  Repeat and similar searches come free from the FaBraH catalogue.
+- The home page "Trending" row only shows products already in the catalogue: it never pays.
+- Product pages are built from the catalogue, so opening a product is free.
+- The $5 free credit covers roughly 100 new searches a month. When you need more, add a card under
+  **Billing** (Visa/Mastercard from Ghana work) and set a monthly spending limit there.
+- To search only one site, add `APIFY_PLATFORM=1688` or `APIFY_PLATFORM=taobao`. For fewer products
+  per search, `APIFY_MAX_ITEMS=8`.
+
+**Limits:**
 - The first search for new words takes up to a minute; after that it is instant from the catalogue.
 - Product pages show one price, without the colour/size list. Customers say their choice to staff.
 - Pasted Taobao links work. Pasted 1688 links only open if search already found that product.
