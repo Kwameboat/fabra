@@ -257,6 +257,47 @@ export const productsCache = pgTable(
   (t) => [uniqueIndex("products_cache_platform_product_uq").on(t.platform, t.productId)],
 ).enableRLS();
 
+/**
+ * FaBraH's own product catalogue: every product a paid catalogue search (Elim) returned, kept so
+ * later searches for the same or similar products are answered from here at no cost.
+ * Server-only (RLS on, no policies).
+ */
+export const catalogProducts = pgTable(
+  "catalog_products",
+  {
+    id: id(),
+    platform: platform("platform").notNull(),
+    productId: text("product_id").notNull(),
+    titleEn: text("title_en").notNull(),
+    image: text("image").notNull(),
+    /** Lowest price in CNY fen when last seen (approximate; the product page fetches the live price). */
+    priceFen: integer("price_fen").notNull(),
+    moq: integer("moq").notNull().default(1),
+    sellerRating: numeric("seller_rating", { precision: 3, scale: 2, mode: "number" }),
+    provider: text("provider").notNull(),
+    hidden: boolean("hidden").notNull().default(false),
+    timesSeen: integer("times_seen").notNull().default(1),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('english', title_en)`),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("catalog_products_platform_product_uq").on(t.platform, t.productId), index("catalog_products_tsv_idx").using("gin", t.tsv)],
+).enableRLS();
+
+/** Searches sent to the paid catalogue API, so the same words aren't paid for twice. */
+export const catalogSearches = pgTable(
+  "catalog_searches",
+  {
+    id: id(),
+    /** Lower-case, single-spaced query plus platform filter, e.g. "|running shoes". */
+    queryKey: text("query_key").notNull(),
+    provider: text("provider").notNull(),
+    resultCount: integer("result_count").notNull(),
+    searchedAt: timestamp("searched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("catalog_searches_query_uq").on(t.queryKey)],
+).enableRLS();
+
 export const translationsCache = pgTable(
   "translations_cache",
   {

@@ -3,13 +3,15 @@ import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { saveProducts, searchCatalogue, searchKey } from "./library";
 import { MockProvider } from "./mock-provider";
 import { ElimProvider } from "./providers/elim";
 import { FallbackProvider } from "./providers/fallback";
 import { OtapiProvider } from "./providers/otapi";
 import { productSchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "./types";
 
-const CACHE_HOURS = 6;
+// Product details (prices for quotes) are refetched after a day; Elim re-checks the price before buying.
+const CACHE_HOURS = 24;
 
 let provider: ProductProvider | undefined;
 
@@ -28,7 +30,7 @@ export function getCatalog(): ProductProvider {
   return provider;
 }
 
-/** Product lookup with a 6-hour Postgres cache (products_cache). */
+/** Product lookup with a 24-hour Postgres cache (products_cache). Live lookups also join the FaBraH catalogue. */
 export async function getProductCached(platform: Platform, productId: string): Promise<Product> {
   const [hit] = await db
     .select({ data: schema.productsCache.data })
@@ -58,7 +60,17 @@ export async function getProductCached(platform: Platform, productId: string): P
       target: [schema.productsCache.platform, schema.productsCache.productId],
       set: { data, provider: catalog.name, fetchedAt: new Date(), expiresAt },
     });
+  if (catalog.name !== "mock") await addToCatalogue(catalog.name, product);
   return product;
+}
+
+/** A product opened from a pasted link joins the catalogue too, so later searches can find it. */
+async function addToCatalogue(provider: string, p: Product) {
+  const priceFen = Math.min(...p.variants.map((v) => v.priceFen));
+  if (!p.images[0] || !Number.isFinite(priceFen) || !p.titleEn) return;
+  await saveProducts(provider, [{ platform: p.platform, productId: p.productId, titleEn: p.titleEn, image: p.images[0], priceFen, moq: p.moq, sellerRating: p.sellerRating }]).catch((err: unknown) =>
+    logger.warn({ err: String(err) }, "Could not add product to the catalogue"),
+  );
 }
 
 const SEARCH_TTL_MS = 6 * 3600_000;
@@ -66,19 +78,35 @@ const SEARCH_CACHE_MAX = 500;
 const searchCache = new Map<string, { at: number; items: ProductSummary[] }>();
 
 /**
- * Keyword search with a 6-hour in-memory cache, so repeat searches ("wig", "shoes") don't spend
- * paid catalogue API requests. Only successful, non-empty results are cached.
+ * Keyword search used by the search page, the home page and the assistant. With a live catalogue
+ * provider it goes through FaBraH's own catalogue (lib/catalog/library.ts), so repeat and similar
+ * searches cost nothing; a 6-hour in-memory cache in front saves the database round trips too.
  */
 export async function searchProductsCached(query: string, opts?: { platform?: Platform }): Promise<ProductSummary[]> {
-  const key = `${opts?.platform ?? ""}|${query.trim().toLowerCase().replace(/\s+/g, " ")}`;
+  const key = searchKey(query, opts?.platform);
   const hit = searchCache.get(key);
   if (hit && Date.now() - hit.at < SEARCH_TTL_MS) return hit.items;
-  const items = await getCatalog().searchByText(query, opts);
+  const catalog = getCatalog();
+  const items = catalog.name === "mock" ? await catalog.searchByText(query, opts) : await searchWithCatalogue(catalog, query, opts);
   if (items.length) {
     if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!);
     searchCache.set(key, { at: Date.now(), items });
   }
   return items;
+}
+
+async function searchWithCatalogue(catalog: ProductProvider, query: string, opts?: { platform?: Platform }) {
+  try {
+    return (await searchCatalogue(catalog, query, opts)).items;
+  } catch (err) {
+    // Before `pnpm db:deploy` adds the catalogue tables, search the provider directly.
+    const e = err as { code?: string; cause?: { code?: string } };
+    if (e.code === "42P01" || e.cause?.code === "42P01") {
+      logger.warn("Catalogue tables missing (run pnpm db:deploy); searching the provider directly");
+      return catalog.searchByText(query, opts);
+    }
+    throw err;
+  }
 }
 
 /** Tests only. */

@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { parseProductInput } from "@/lib/catalog/resolve-short-link";
-import { getCatalog, getProductCached } from "@/lib/catalog/service";
+import { getCatalog, getProductCached, searchProductsCached } from "@/lib/catalog/service";
 import { PLATFORMS, ProductNotFoundError, type Product, type ProductSummary } from "@/lib/catalog/types";
 import { loadPricingConfig, loadProhibitedItems } from "@/lib/config/pricing";
 import { db, schema } from "@/lib/db";
@@ -133,7 +133,7 @@ export const TOOLS = [
     description: "Search the supported Chinese marketplaces by description (English is fine).",
     schema: z.object({ query: z.string().min(2).max(200), platform: platform.optional() }),
     async run({ query, platform: p }) {
-      const items = await summarise(await getCatalog().searchByText(query, { platform: p }));
+      const items = await summarise(await searchProductsCached(query, { platform: p }));
       return { summary: listSummary(items, `Products matching "${query}":`), data: items, sources: items.slice(0, 3).map((i) => ({ kind: "link" as const, title: i.title, url: i.productPage })) };
     },
   }),
