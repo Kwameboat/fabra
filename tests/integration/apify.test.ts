@@ -21,7 +21,7 @@ const row = (itemId: string, extra: Record<string, unknown> = {}) => ({
 
 describe.skipIf(!url)("ApifyProvider", async () => {
   const sql = postgres(url ?? "", { max: 1 });
-  const { ApifyProvider, mapApifyRow, map1688Row } = await import("@/lib/catalog/providers/apify");
+  const { ApifyProvider, mapApifyRow, map1688Row, map1688Detail } = await import("@/lib/catalog/providers/apify");
   const { saveProducts } = await import("@/lib/catalog/library");
   const { ProductNotFoundError } = await import("@/lib/catalog/types");
 
@@ -152,5 +152,73 @@ describe.skipIf(!url)("ApifyProvider", async () => {
       { minQty: 50, priceFen: 2500 },
     ]);
     expect(p.variants[0]!.priceFen).toBe(3000);
+  });
+
+  it("maps a 1688 offer page to every photo, named options with prices and stock, and price breaks", () => {
+    const p = map1688Detail(
+      {
+        offer_id: "8820",
+        title: "Hair wig",
+        images: ["//cbu01.alicdn.com/1.jpg", "https://cbu01.alicdn.com/2.jpg", "//cbu01.alicdn.com/1.jpg"],
+        skus: [
+          { sku_id: "s1", spec: "Colour:Black;Length:20 inch", price: "60.00", stock: 12 },
+          { sku_id: "s2", spec: "Brown>22 inch", price: "65.50", discount_price: "62.00", stock: 0, image: "//cbu01.alicdn.com/s2.jpg" },
+        ],
+        price_tiers: [
+          { price: "55.00", from_quantity: 10 },
+          { price: "60.00", from_quantity: 2 },
+        ],
+        min_order: 2,
+      },
+      "8820",
+      null,
+    )!;
+    expect(p.images).toEqual(["https://cbu01.alicdn.com/1.jpg", "https://cbu01.alicdn.com/2.jpg"]);
+    expect(p.variants).toEqual([
+      { skuId: "s1", attributes: { Colour: "Black", Length: "20 inch" }, priceFen: 6000, stock: 12 },
+      { skuId: "s2", attributes: { "Option 1": "Brown", "Option 2": "22 inch" }, priceFen: 6200, stock: 0, image: "https://cbu01.alicdn.com/s2.jpg" },
+    ]);
+    expect(p.priceTiers).toEqual([
+      { minQty: 2, priceFen: 6000 },
+      { minQty: 10, priceFen: 5500 },
+    ]);
+    expect(p.moq).toBe(2);
+  });
+
+  it("opens product pages with the detail actors, and falls back to the search row if they fail", async () => {
+    const seen: string[] = [];
+    let fail = false;
+    const detailed = new ApifyProvider({
+      token: "tok",
+      actor: "cliqtomedia~taobao-1688-scraper",
+      actor1688: "t3code~1688-product-search-scraper",
+      detail1688Actor: "maksim_lazouski~1688-product-scraper",
+      detailTaobaoActor: "laptime~taobao-scraper",
+      platform: "both",
+      maxItems: 12,
+      baseUrl: "https://apify.test/v2",
+      fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(input);
+        seen.push(JSON.stringify(JSON.parse(String(init?.body))));
+        if (fail) return new Response("{}", { status: 500 });
+        if (u.includes("maksim_lazouski")) return new Response(JSON.stringify([{ offer_id: "8821", title: "Bag", images: ["https://x/1.jpg", "https://x/2.jpg"], skus: [{ sku_id: "a", spec: "Colour:Red", price: 30 }], min_order: 1 }]));
+        return new Response(JSON.stringify([{ itemId: "8822", title: "Shoes", price: "99", images: ["//img.alicdn.com/1.jpg", "//img.alicdn.com/2.jpg"], shopName: "Shoe shop" }]));
+      }) as typeof fetch,
+    });
+    const bag = await detailed.getProduct("1688", "8821");
+    expect(seen.at(-1)).toBe(JSON.stringify({ offers: ["8821"], maxItems: 1 }));
+    expect(bag.images).toHaveLength(2);
+    expect(bag.variants[0]!.attributes).toEqual({ Colour: "Red" });
+
+    const shoes = await detailed.getProduct("taobao", "8822");
+    expect(JSON.parse(seen.at(-1)!)).toMatchObject({ startUrls: [{ url: "https://item.taobao.com/item.htm?id=8822" }] });
+    expect(shoes.images).toEqual(["https://img.alicdn.com/1.jpg", "https://img.alicdn.com/2.jpg"]);
+    expect(shoes.variants).toHaveLength(1);
+    expect(shoes.sellerName).toBe("Shoe shop");
+
+    fail = true;
+    await saveProducts("apify", [map1688Row({ offerId: "8823", title: "Cup", minPrice: 5, images: ["https://x/c.jpg"] })!]);
+    const cup = await detailed.getProduct("1688", "8823");
+    expect(cup.images).toEqual(["https://x/c.jpg"]);
   });
 });

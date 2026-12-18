@@ -21,7 +21,7 @@ export function getCatalog(): ProductProvider {
     const e = env();
     const make = (name: "mock" | "elim" | "otapi" | "apify"): ProductProvider =>
       name === "apify"
-        ? new ApifyProvider({ token: e.APIFY_TOKEN, actor: e.APIFY_ACTOR, actor1688: e.APIFY_1688_ACTOR, platform: e.APIFY_PLATFORM, maxItems: e.APIFY_MAX_ITEMS })
+        ? new ApifyProvider({ token: e.APIFY_TOKEN, actor: e.APIFY_ACTOR, actor1688: e.APIFY_1688_ACTOR, detail1688Actor: e.APIFY_1688_DETAIL_ACTOR, detailTaobaoActor: e.APIFY_TAOBAO_DETAIL_ACTOR, platform: e.APIFY_PLATFORM, maxItems: e.APIFY_MAX_ITEMS })
         : name === "elim"
         ? new ElimProvider({ baseUrl: e.ELIM_API_URL, apiKey: e.ELIM_API_KEY })
         : name === "otapi"
@@ -54,7 +54,8 @@ export async function getProductCached(platform: Platform, productId: string): P
 
   const catalog = getCatalog();
   const product = await catalog.getProduct(platform, productId);
-  const expiresAt = new Date(Date.now() + CACHE_HOURS * 3600_000);
+  // Apify product pages are paid runs: keep them a week (prices are re-checked when staff buy).
+  const expiresAt = new Date(Date.now() + (catalog.name === "apify" ? 7 * 24 : CACHE_HOURS) * 3600_000);
   const { raw: _raw, ...data } = product; // raw payloads stay out of the cache to keep rows small
   await db
     .insert(schema.productsCache)

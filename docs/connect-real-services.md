@@ -56,7 +56,8 @@ and are listed first.
 - Only searches for new words are paid: about 12 products from each site, roughly $0.05 a search.
   Repeat and similar searches come free from the FaBraH catalogue.
 - The home page "Trending" row only shows products already in the catalogue: it never pays.
-- Product pages are built from the catalogue, so opening a product is free.
+- A product page is fetched once (all photos, and colour/size options on 1688) for under a cent,
+  then kept for a week, so later visitors open it free.
 - The $5 free credit covers roughly 100 new searches a month. When you need more, add a card under
   **Billing** (Visa/Mastercard from Ghana work) and set a monthly spending limit there.
 - To search only one site, add `APIFY_PLATFORM=1688` or `APIFY_PLATFORM=taobao`. For fewer products
@@ -64,7 +65,9 @@ and are listed first.
 
 **Limits:**
 - The first search for new words takes up to a minute; after that it is instant from the catalogue.
-- Product pages show one price, without the colour/size list. Customers say their choice to staff.
+- 1688 product pages show every photo and the colour/size options with prices and stock.
+- Taobao product pages show every photo, but Taobao hides its options from scrapers, so customers
+  type the colour/size they want in a box on the product page; staff see it on the order.
 - Pasted Taobao links work. Pasted 1688 links only open if search already found that product.
 - Photo search is not available.
 

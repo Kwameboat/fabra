@@ -43,7 +43,7 @@ export async function quoteCart(_prev: CartState, formData: FormData): Promise<C
     ({ quoteId } = await createQuote({
       userId: user.id,
       method: method.data,
-      lines: items.map((i) => ({ platform: i.platform, productId: i.productId, skuId: i.skuId ?? "", quantity: i.quantity })),
+      lines: items.map((i) => ({ platform: i.platform, productId: i.productId, skuId: i.skuId ?? "", quantity: i.quantity, note: i.snapshot.note })),
       request: { inputType: "url", rawInput: "cart" },
     }));
   } catch (err) {

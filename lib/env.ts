@@ -43,6 +43,9 @@ const serverSchema = z.object({
   APIFY_ACTOR: z.string().default("cliqtomedia~taobao-1688-scraper"),
   /** 1688 search actor: returns MOQ, price breaks, years on 1688 and certification. */
   APIFY_1688_ACTOR: z.string().default("t3code~1688-product-search-scraper"),
+  /** Product-page actors: all photos + options (1688), all photos (Taobao). Empty = use the search row only. */
+  APIFY_1688_DETAIL_ACTOR: z.string().default("maksim_lazouski~1688-product-scraper"),
+  APIFY_TAOBAO_DETAIL_ACTOR: z.string().default("laptime~taobao-scraper"),
   /** Marketplaces searched by keyword: both, taobao (retail, one piece) or 1688 (wholesale). */
   APIFY_PLATFORM: z.enum(["both", "taobao", "1688"]).default("both"),
   /** Products per marketplace per paid search (each row is billed). */

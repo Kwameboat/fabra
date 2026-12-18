@@ -5,7 +5,7 @@ import { logger } from "@/lib/logger";
 import { getSavedProduct } from "../library";
 import { canonicalProductUrl, parseProductUrl } from "../parse-url";
 import { ProductNotFoundError, productSchema, productSummarySchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "../types";
-import { arr, httpsUrl, int, obj, str, yuanToFen } from "./shared";
+import { arr, attributesFrom, httpsUrl, int, obj, str, yuanToFen } from "./shared";
 
 export interface ApifyConfig {
   token: string;
@@ -13,6 +13,10 @@ export interface ApifyConfig {
   actor: string;
   /** 1688 actor (returns MOQ, price breaks and supplier details), e.g. "t3code~1688-product-search-scraper". */
   actor1688: string;
+  /** 1688 product-page actor (all photos, SKUs, price breaks), e.g. "maksim_lazouski~1688-product-scraper". Empty = off. */
+  detail1688Actor?: string;
+  /** Taobao product-page actor (all photos), e.g. "laptime~taobao-scraper". Empty = off. */
+  detailTaobaoActor?: string;
   /** Marketplaces searched by keyword: both, taobao (retail) or 1688 (wholesale). */
   platform: "both" | "taobao" | "1688";
   maxItems: number;
@@ -95,8 +99,21 @@ export class ApifyProvider implements ProductProvider {
     return mapped;
   }
 
+  /**
+   * Product page. 1688: one run of the 1688 detail actor gives every photo, the colour/size
+   * options (SKUs) with prices and stock, price breaks and MOQ. Taobao/Tmall: one run of the
+   * Taobao page actor gives every photo (Taobao hides options from logged-out visitors, so the
+   * customer writes their choice). Both cost under a cent and are cached by getProductCached.
+   * If the detail run fails, the page is built from the saved search row.
+   */
   async getProduct(platform: Platform, productId: string): Promise<Product> {
     const saved = await getSavedProduct(platform, productId);
+    try {
+      const detailed = platform === "1688" ? await this.detail1688(productId, saved) : platform === "taobao" || platform === "tmall" ? await this.detailTaobao(platform, productId, saved) : null;
+      if (detailed) return detailed;
+    } catch (err) {
+      logger.warn({ platform, productId, err: String(err) }, "Apify product detail failed; using the saved search row");
+    }
     if (saved) return productFromSummary(saved);
     if (platform !== "taobao" && platform !== "tmall") throw new ProductNotFoundError(platform, productId);
     const rows = await this.run({ platform: "taobao", productUrls: [canonicalProductUrl(platform, productId)], includeDetails: true, maxItems: 1 });
@@ -104,6 +121,38 @@ export class ApifyProvider implements ProductProvider {
     if (!hit) throw new ProductNotFoundError(platform, productId);
     const [withTitle] = await withEnglishTitles([hit]);
     return productFromSummary(withTitle!);
+  }
+
+  private async detail1688(productId: string, saved: ProductSummary | null): Promise<Product | null> {
+    if (!this.cfg.detail1688Actor) return null;
+    const rows = await this.run({ offers: [productId], maxItems: 1 }, this.cfg.detail1688Actor);
+    const row = rows.find((r) => str(r.offer_id ?? r.offerId ?? r.id) === productId) ?? rows[0];
+    if (!row) return null;
+    const p = map1688Detail(row, productId, saved);
+    return p ? translateProduct(p) : null;
+  }
+
+  private async detailTaobao(platform: "taobao" | "tmall", productId: string, saved: ProductSummary | null): Promise<Product | null> {
+    if (!this.cfg.detailTaobaoActor) return null;
+    const rows = await this.run({ startUrls: [{ url: canonicalProductUrl(platform, productId) }], includeDetails: true, maxItems: 1 }, this.cfg.detailTaobaoActor);
+    const row = rows.find((r) => str(r.itemId ?? r.id) === productId) ?? rows[0];
+    if (!row) return null;
+    const images = imageList(row.images, row.imageUrl ?? row.mainImage);
+    const priceFen = yuanToFen(row.price) ?? saved?.priceFen ?? null;
+    const title = str(row.titleEn) ?? str(row.title) ?? saved?.titleEn;
+    if (!images.length || priceFen === null || !title) return null;
+    const base = productFromSummary({
+      platform,
+      productId,
+      titleEn: title,
+      image: images[0]!,
+      priceFen,
+      moq: 1,
+      sellerRating: null,
+      ...(platform === "tmall" || saved?.trusted ? { trusted: true } : {}),
+      ...(str(row.shopName) ? { sellerName: str(row.shopName)! } : saved?.sellerName ? { sellerName: saved.sellerName } : {}),
+    });
+    return translateProduct({ ...base, images });
   }
 
   async searchByImage(): Promise<ProductSummary[]> {
@@ -211,4 +260,82 @@ export function productFromSummary(s: ProductSummary): Product {
     weightKg: null,
     category: "default",
   });
+}
+
+/** All https photo URLs from a list (strings or { url } objects), first one first, no duplicates. */
+function imageList(list: unknown, first?: unknown): string[] {
+  const urls = [first, ...arr(list)]
+    .map((v) => httpsUrl(typeof v === "object" && v ? (obj(v).url ?? obj(v).src) : v))
+    .filter((u): u is string => !!u);
+  return [...new Set(urls)].slice(0, 20);
+}
+
+/** maksim_lazouski/1688-product-scraper offer row → full product with options and price breaks. */
+export function map1688Detail(r: Record<string, unknown>, productId: string, saved: ProductSummary | null): Product | null {
+  const images = imageList(r.images, r.main_image ?? r.image);
+  const tiers = arr(r.price_tiers ?? r.priceTiers)
+    .map(obj)
+    .map((t) => ({ minQty: int(t.from_quantity ?? t.minQuantity ?? t.min_quantity) ?? 0, priceFen: yuanToFen(t.price) ?? -1 }))
+    .filter((t) => t.minQty > 0 && t.priceFen >= 0)
+    .sort((a, b) => a.minQty - b.minQty);
+  const skuPrices = arr(r.skus)
+    .map(obj)
+    .map((k) => yuanToFen(k.discount_price) ?? yuanToFen(k.price))
+    .filter((n): n is number => n !== null);
+  const basePrice = tiers[0]?.priceFen ?? yuanToFen(r.price_min ?? r.price) ?? (skuPrices.length ? Math.min(...skuPrices) : null) ?? saved?.priceFen ?? null;
+  if (!images.length || basePrice === null) return null;
+  const variants = arr(r.skus)
+    .map(obj)
+    .map((k) => {
+      const skuId = str(k.sku_id ?? k.skuId ?? k.spec_id);
+      const priceFen = yuanToFen(k.discount_price) ?? yuanToFen(k.price) ?? basePrice;
+      if (!skuId) return null;
+      const spec = k.spec ?? k.specs ?? k.attributes;
+      let attributes = attributesFrom(spec);
+      if (!Object.keys(attributes).length && typeof spec === "string" && spec.trim()) {
+        // "红色>XL" or "红色;XL" style specs without names.
+        const parts = spec.split(/[>;&,/|]+/).map((x) => x.trim()).filter(Boolean);
+        attributes = Object.fromEntries(parts.map((v, i) => [parts.length === 1 ? "Option" : `Option ${i + 1}`, v]));
+      }
+      const image = httpsUrl(k.image ?? k.img);
+      return { skuId, attributes: Object.keys(attributes).length ? attributes : { Option: skuId }, priceFen, stock: int(k.stock), ...(image ? { image } : {}) };
+    })
+    .filter((v) => v !== null);
+  const moq = Math.max(1, int(r.min_order ?? r.minOrderQuantity) ?? saved?.moq ?? 1);
+  return productSchema.parse({
+    sourceUrl: canonicalProductUrl("1688", productId),
+    platform: "1688",
+    productId,
+    title: str(r.title) ?? saved?.titleEn ?? "",
+    titleEn: str(r.title_en) ?? str(r.titleEn) ?? saved?.titleEn ?? str(r.title) ?? "",
+    images,
+    variants: variants.length ? variants : [{ skuId: productId, attributes: {}, priceFen: basePrice, stock: int(r.stock_total) }],
+    priceTiers: tiers.length ? tiers : (saved?.priceTiers ?? []),
+    moq,
+    sellerName: str(obj(r.supplier).name) ?? str(r.company_name) ?? saved?.sellerName ?? "Seller",
+    sellerRating: null,
+    weightKg: null,
+    category: "default",
+  });
+}
+
+/** Translates a product's Chinese title and option names/values to English (cached). */
+async function translateProduct(p: Product): Promise<Product> {
+  const texts = new Set<string>();
+  if (hasChinese(p.titleEn)) texts.add(p.titleEn);
+  for (const v of p.variants) for (const [k, val] of Object.entries(v.attributes)) for (const t of [k, val]) if (hasChinese(t)) texts.add(t);
+  if (!texts.size) return p;
+  const list = [...texts];
+  const translated = await translateTexts(list, "zh", "en");
+  const en = new Map(list.map((t, i) => [t, translated[i] ?? t]));
+  const tr = (t: string) => en.get(t) || t;
+  return {
+    ...p,
+    titleEn: tr(p.titleEn),
+    variants: p.variants.map((v) => ({
+      ...v,
+      attributesOriginal: v.attributes,
+      attributes: Object.fromEntries(Object.entries(v.attributes).map(([k, val]) => [tr(k), tr(val)])),
+    })),
+  };
 }
