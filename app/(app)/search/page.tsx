@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { parseProductInput } from "@/lib/catalog/resolve-short-link";
-import { getCatalog } from "@/lib/catalog/service";
+import { getCatalog, searchProductsCached } from "@/lib/catalog/service";
+import type { ProductSummary } from "@/lib/catalog/types";
 import { chatVisitor } from "@/lib/ai/visitor";
 import { getCurrentRates } from "@/lib/fx/service";
+import { logger } from "@/lib/logger";
 import { getStorage } from "@/lib/storage";
 
 export const metadata = { title: "Find a product" };
@@ -33,11 +35,27 @@ export default async function SearchPage({ searchParams }: Props) {
     const v = await chatVisitor({ create: false });
     if (photo.startsWith(`chat/${v.userId ?? v.anonId}/`)) photoPath = photo;
   }
-  const [results, fx] = photoPath
-    ? await Promise.all([getStorage().signedUrl("search-images", photoPath, 600).then((u) => getCatalog().searchByImage({ url: u })), getCurrentRates()])
+  // A catalogue outage or used-up API quota shows a message instead of an error page.
+  const searchOrEmpty = async (run: () => Promise<ProductSummary[]>): Promise<ProductSummary[] | null> => {
+    try {
+      return await run();
+    } catch (err) {
+      logger.error({ err: String(err), photo: Boolean(photoPath) }, "Catalogue search failed");
+      return null;
+    }
+  };
+  const [found, fx] = photoPath
+    ? await Promise.all([searchOrEmpty(async () => getCatalog().searchByImage({ url: await getStorage().signedUrl("search-images", photoPath, 600) })), getCurrentRates()])
     : query
-      ? await Promise.all([getCatalog().searchByText(query), getCurrentRates()])
+      ? await Promise.all([searchOrEmpty(() => searchProductsCached(query)), getCurrentRates()])
       : [[], null];
+  const results = found ?? [];
+  const searchError =
+    found === null
+      ? photoPath
+        ? "Photo search isn't available right now. Try typing what you're looking for, or paste the product link."
+        : "Search isn't available right now. Please try again in a few minutes, or paste the product link."
+      : null;
   const label = photoPath ? "your photo" : `“${query}”`;
 
   return (
@@ -65,7 +83,11 @@ export default async function SearchPage({ searchParams }: Props) {
         <Button type="submit">Search</Button>
       </form>
 
-      {(query || photoPath) && fx ? (
+      {searchError ? (
+        <Card role="alert" className="border-destructive">
+          <p className="font-medium text-destructive">{searchError}</p>
+        </Card>
+      ) : (query || photoPath) && fx ? (
         results.length > 0 ? (
           <>
             <p className="text-sm text-muted-foreground">

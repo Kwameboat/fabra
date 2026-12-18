@@ -177,3 +177,11 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
 - **Watcher, no AI:** `lib/duty/watch.ts` fetches each `duty_sources` page (seeded: GRA customs tariffs and levies, GRA VAT on imports), and only when the page text changes reads levy rates with fixed patterns. A levy with two different rates on a page ("from 0.75% to 1%") is flagged for a person, never guessed. Only levies a row already has are changed; abolished levies are proposed for removal. Import duty bands are not on these pages and are not touched.
 - **Nothing changes prices without staff:** each difference is a `duty_proposals` row shown in `/admin/shipping/duty` with old and new components. Approve writes `duty_config` (still unverified, audit logged); a newer change supersedes an older pending one. Inngest cron `check-duty-sources` at 04:00 daily, plus a "Check now" button.
 - **Only official hosts** (`gra.gov.gh`, `unipassghana.com`, `mofep.gov.gh`, https) can be added as sources, because the server fetches them.
+
+## Dec 18 2026: switching on real services
+
+- OpenRouter retired `google/gemini-2.5-flash`; defaults are now `google/gemini-3.5-flash` (agent) and `google/gemini-3.1-flash-lite` (fast), checked against the live model list. `openai/text-embedding-3-small` still returns 1536-dim vectors.
+- FX: without Inngest (JOBS_MODE=inline) nothing refreshed rates, so the seeded mock rate stuck forever. `getCurrentRates` now refetches when a live provider is set and the latest row is mock or over 6 h old, keeping the stored rate if the fetch fails. Free source: open.er-api.com (no key).
+- Elim quota: free plan is 100 requests once, Individual is 2,000/month. Trending now caches 24 h (was 6 h) and keyword search results are cached 6 h in memory. Search errors (quota out, outage) show a message instead of an error page. `ELIM_API_URL` defaults to https://openapi.elim.asia.
+- Elim rejects plain numeric Taobao ids with 400 (it wants `mi_id`); that now shows "not found". 1688 links and search are unaffected. Proper Taobao link support waits for a real key to see the `mi_id` format.
+- `/api/health` lists which services are live or demo; `?live=1` calls each once.

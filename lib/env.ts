@@ -41,7 +41,7 @@ const serverSchema = z.object({
   OTAPI_BASE_URL: z.string().default("https://otapi.net/service-json/"),
   OTAPI_INSTANCE_KEY: z.string().default(""),
   /** Elim (elim.asia): one key for the Product and Order APIs. Base URL from the Elim dashboard. */
-  ELIM_API_URL: z.string().default(""),
+  ELIM_API_URL: z.string().default("https://openapi.elim.asia"),
   ELIM_API_KEY: z.string().default(""),
   ELIM_WEBHOOK_SECRET: z.string().default(""),
   /** true = Elim pays sellers from the FaBraH wallet as soon as the order is created. */
@@ -88,8 +88,8 @@ const serverSchema = z.object({
   AI_MODE: z.enum(["mock", "openrouter"]).default("mock"),
   OPENROUTER_API_KEY: z.string().default(""),
   OPENROUTER_BASE_URL: z.string().url().default("https://openrouter.ai/api/v1"),
-  OPENROUTER_MODEL_AGENT: z.string().default("google/gemini-2.5-flash"),
-  OPENROUTER_MODEL_FAST: z.string().default("google/gemini-2.5-flash-lite"),
+  OPENROUTER_MODEL_AGENT: z.string().default("google/gemini-3.5-flash"),
+  OPENROUTER_MODEL_FAST: z.string().default("google/gemini-3.1-flash-lite"),
   /** Comma-separated fallback models tried when the main model fails. */
   OPENROUTER_MODEL_FALLBACKS: z.string().default(""),
   OPENROUTER_EMBEDDING_MODEL: z.string().default("openai/text-embedding-3-small"),

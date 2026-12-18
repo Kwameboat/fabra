@@ -17,13 +17,14 @@ export const TRENDING_QUERIES = [
   "backpack",
 ] as const;
 
-const TTL_MS = 6 * 3600_000;
+// 24 h: ten catalogue searches a day per server keeps a paid Elim quota (2,000/month on Individual) mostly free for customers.
+const TTL_MS = 24 * 3600_000;
 let cache: { at: number; items: ProductSummary[] } | undefined;
 
 /**
  * Trending products for the home page. Runs one catalogue search per query, keeps the top hit of
- * each, and holds the result in memory for 6 hours so live catalogue APIs see ~10 calls per
- * server per 6 h. Failures are logged and yield an empty list (the slider then hides).
+ * each, and holds the result in memory for 24 hours so live catalogue APIs see ~10 calls per
+ * server per day. Failures are logged and yield an empty list (the slider then hides).
  */
 export async function getTrendingProducts(limit = 10): Promise<ProductSummary[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.items.slice(0, limit);

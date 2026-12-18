@@ -74,6 +74,12 @@ describe("ElimProvider", () => {
     await expect(elim.searchByText("x", { platform: "aliexpress" })).rejects.toBeInstanceOf(UnsupportedPlatformError);
   });
 
+  it("treats Elim's 400 for a plain numeric Taobao id as not found, but not for 1688", async () => {
+    server.use(http.post(`${ELIM}/v2/products/detail`, () => HttpResponse.json({ message: "mi_id required" }, { status: 400 })));
+    await expect(elim.getProduct("taobao", "6543210987")).rejects.toBeInstanceOf(ProductNotFoundError);
+    await expect(elim.getProduct("1688", "6543210987")).rejects.not.toBeInstanceOf(ProductNotFoundError);
+  });
+
   it("searches by keyword and by an uploaded photo", async () => {
     server.use(
       http.post(`${ELIM}/v2/products/search`, () => HttpResponse.json({ paginate: { total: 2 }, items: [{ id: "1", title_en: "Bag", price: "10", img_urls: ["https://i/1.jpg"] }, { id: "2", title: "no image" }] })),

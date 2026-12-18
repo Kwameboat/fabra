@@ -7,7 +7,7 @@ import { MockProvider } from "./mock-provider";
 import { ElimProvider } from "./providers/elim";
 import { FallbackProvider } from "./providers/fallback";
 import { OtapiProvider } from "./providers/otapi";
-import { productSchema, type Platform, type Product, type ProductProvider } from "./types";
+import { productSchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "./types";
 
 const CACHE_HOURS = 6;
 
@@ -59,4 +59,24 @@ export async function getProductCached(platform: Platform, productId: string): P
       set: { data, provider: catalog.name, fetchedAt: new Date(), expiresAt },
     });
   return product;
+}
+
+const SEARCH_TTL_MS = 6 * 3600_000;
+const SEARCH_CACHE_MAX = 500;
+const searchCache = new Map<string, { at: number; items: ProductSummary[] }>();
+
+/**
+ * Keyword search with a 6-hour in-memory cache, so repeat searches ("wig", "shoes") don't spend
+ * paid catalogue API requests. Only successful, non-empty results are cached.
+ */
+export async function searchProductsCached(query: string, opts?: { platform?: Platform }): Promise<ProductSummary[]> {
+  const key = `${opts?.platform ?? ""}|${query.trim().toLowerCase().replace(/\s+/g, " ")}`;
+  const hit = searchCache.get(key);
+  if (hit && Date.now() - hit.at < SEARCH_TTL_MS) return hit.items;
+  const items = await getCatalog().searchByText(query, opts);
+  if (items.length) {
+    if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!);
+    searchCache.set(key, { at: Date.now(), items });
+  }
+  return items;
 }
