@@ -14,7 +14,7 @@ export function AddressFields({ defaultPhone, onRegionChange }: { defaultPhone?:
           required
           defaultValue=""
           onChange={onRegionChange ? (e) => onRegionChange(e.target.value) : undefined}
-          className="h-12 rounded-md border border-input bg-white px-3"
+          className="h-12 rounded-xl border border-input bg-white px-3"
         >
           <option value="" disabled>
             Choose a region

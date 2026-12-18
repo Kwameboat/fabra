@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <article className="space-y-4">
-      <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4">
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {product.images.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- marketplace CDN images
           <img
@@ -49,21 +49,25 @@ export default async function ProductPage({ params }: Props) {
             src={productImageSrc(src)}
             alt={i === 0 ? product.titleEn : ""}
             loading={i === 0 ? "eager" : "lazy"}
-            className="aspect-square w-[85%] shrink-0 snap-center rounded-lg bg-secondary object-cover sm:w-80"
+            className="aspect-square w-[86%] shrink-0 snap-start rounded-[1.5rem] bg-white object-cover shadow-[var(--shadow-soft)] ring-1 ring-border/60 sm:w-80"
           />
         ))}
       </div>
 
-      <header className="space-y-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{PLATFORM_LABELS[product.platform]}</p>
-        <h1 className="text-xl font-bold leading-snug">{product.titleEn}</h1>
+      {product.images.length > 1 ? (
+        <p className="-mt-1 text-center text-xs font-medium text-muted-foreground">{product.images.length} photos · swipe to see more</p>
+      ) : null}
+
+      <header className="space-y-2">
+        <p className="w-fit rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-ink ring-1 ring-border">{PLATFORM_LABELS[product.platform]}</p>
+        <h1 className="text-2xl font-bold leading-tight">{product.titleEn}</h1>
         {product.title !== product.titleEn ? <p className="text-sm text-muted-foreground" lang="zh">{product.title}</p> : null}
         <p className="text-lg">
-          <span className="font-bold">≈ {min === max ? ghs(min) : `${ghs(min)} – ${ghs(max)}`}</span>
-          <span className="text-sm text-muted-foreground"> per piece, before shipping</span>
+          <span className="font-display text-3xl font-extrabold tracking-tight">≈ {min === max ? ghs(min) : `${ghs(min)} – ${ghs(max)}`}</span>
+          <span className="block text-sm text-muted-foreground sm:inline"> per piece, before shipping</span>
         </p>
         {product.moq > 1 ? (
-          <p className="inline-block rounded bg-primary px-2 py-0.5 text-sm font-semibold text-ink">Minimum order: {product.moq} pieces</p>
+          <p className="inline-block rounded-full bg-gold-soft px-3 py-1 text-sm font-semibold text-ink ring-1 ring-kente-gold/40">Minimum order: {product.moq} pieces</p>
         ) : null}
       </header>
 
@@ -72,7 +76,7 @@ export default async function ProductPage({ params }: Props) {
           <p className="mb-2 text-sm font-semibold">Buy more, pay less</p>
           <ul className="grid grid-cols-3 gap-2 text-center text-sm">
             {product.priceTiers.map((t) => (
-              <li key={t.minQty} className="rounded bg-secondary p-2">
+              <li key={t.minQty} className="rounded-xl bg-secondary p-2.5">
                 <span className="block font-bold">{ghs(t.priceFen)}</span>
                 <span className="text-muted-foreground">{t.minQty}+ pcs</span>
               </li>

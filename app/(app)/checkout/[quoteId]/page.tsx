@@ -31,7 +31,7 @@ export default async function CheckoutPage({ params }: Props) {
   if (quote.status !== "active" || isQuoteExpired(quote)) {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-bold">This quote has expired</h1>
+        <h1 className="text-3xl font-bold">This quote has expired</h1>
         <p>Prices and exchange rates change, so quotes last a short time. Paste the link again for a fresh price.</p>
         <Link href="/" className="underline">
           Get a new quote
@@ -50,7 +50,7 @@ export default async function CheckoutPage({ params }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Checkout</h1>
+      <h1 className="text-3xl font-bold">Checkout</h1>
       <Card className="flex items-center justify-between">
         <div>
           <p className="font-medium">

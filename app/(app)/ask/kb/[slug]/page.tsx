@@ -19,7 +19,7 @@ export default async function KbArticlePage({ params }: { params: Promise<{ slug
       <Link href="/ask" className="text-sm underline">
         ← Ask {BRAND.assistantName}
       </Link>
-      <h1 className="text-2xl font-bold">{a.title}</h1>
+      <h1 className="text-3xl font-bold">{a.title}</h1>
       <p className="text-xs text-muted-foreground">
         {a.lastReviewedAt ? `Last reviewed ${a.lastReviewedAt.toISOString().slice(0, 10)}.` : "Draft: not yet reviewed by our team. Figures marked [VERIFY] are not confirmed."} Rules and rates change; check the official sources below.
       </p>

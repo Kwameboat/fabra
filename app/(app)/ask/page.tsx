@@ -25,7 +25,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
   return (
     <section className="space-y-4">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold">Ask {BRAND.assistantName}</h1>
+        <h1 className="text-3xl font-bold">Ask {BRAND.assistantName}</h1>
         <p className="text-muted-foreground">Shipping, customs and duty, buying from China, paying suppliers, and selling in Ghana. Answers come with sources.</p>
       </div>
       <Card className="flex h-[70vh] min-h-[28rem] flex-col p-0">
@@ -40,7 +40,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
           <ul className="grid gap-2 sm:grid-cols-2">
             {articles.map((a) => (
               <li key={a.slug}>
-                <Link href={`/ask/kb/${a.slug}`} className="block rounded-md border bg-white p-3 text-sm hover:border-ink">
+                <Link href={`/ask/kb/${a.slug}`} className="block rounded-xl border bg-white p-3 text-sm hover:border-ink">
                   {a.title}
                 </Link>
               </li>

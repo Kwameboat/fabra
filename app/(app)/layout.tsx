@@ -8,7 +8,7 @@ export default function CustomerLayout({ children }: Readonly<{ children: React.
   return (
     <>
       <AppHeader />
-      <main id="main" className="mx-auto max-w-3xl px-4 pb-28 pt-4">
+      <main id="main" className="mx-auto max-w-3xl px-4 pb-36 pt-5">
         {children}
       </main>
       <ChatLauncher assistantName={BRAND.assistantName} />

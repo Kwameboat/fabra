@@ -28,7 +28,7 @@ export default async function LeadPayPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Shipment {leadLabel(lead.id)}</h1>
+      <h1 className="text-3xl font-bold">Shipment {leadLabel(lead.id)}</h1>
       <Card className="space-y-2">
         {lead.firmQuoteMinor ? <p>Firm quote: {formatMoney(lead.firmQuoteMinor)}</p> : null}
         <p className="text-xl font-bold">To pay now: {formatMoney(payment.amountMinor)}</p>

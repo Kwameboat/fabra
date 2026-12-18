@@ -56,7 +56,7 @@ export default async function PaymentCallbackPage({ searchParams }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">{outcome === "pending" ? "Waiting for your payment" : "Payment not completed"}</h1>
+      <h1 className="text-3xl font-bold">{outcome === "pending" ? "Waiting for your payment" : "Payment not completed"}</h1>
       <p>
         {outcome === "pending"
           ? "If you approved the MoMo prompt, it can take a minute. We'll update your order as soon as Paystack confirms it."

@@ -21,7 +21,7 @@ interface Props {
   creditMinor: number;
 }
 
-const option = "flex min-h-11 items-start gap-3 rounded-md border bg-white p-3";
+const option = "flex min-h-11 items-start gap-3 rounded-xl border bg-white p-3";
 
 export function CheckoutForm({ quoteId, quoteTotalMinor, feeConfig, pickups, addresses, defaultPhone, creditMinor }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(payForQuote, {});

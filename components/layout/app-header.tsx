@@ -1,24 +1,30 @@
-import { ShoppingCart } from "lucide-react";
+import { Search, ShoppingCart, UserRound } from "lucide-react";
 import Link from "next/link";
 import { KenteStripe, Logo } from "@/components/brand/logo";
 
+const iconLink =
+  "flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-secondary";
+
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+    <header className="sticky top-0 z-30 border-b border-border/60 bg-white/85 backdrop-blur-xl backdrop-saturate-150">
+      <KenteStripe className="h-[3px]" />
+      <div className="mx-auto flex h-15 max-w-3xl items-center justify-between gap-2 px-4">
         <Link href="/" aria-label="FaBraH home" className="flex min-h-11 items-center">
-          <Logo size={30} />
+          <Logo size={32} />
         </Link>
-        <nav className="flex items-center gap-1">
-          <Link href="/cart" aria-label="Cart" className="flex min-h-11 min-w-11 items-center justify-center text-ink">
-            <ShoppingCart className="size-5" aria-hidden />
+        <nav aria-label="Quick links" className="flex items-center gap-0.5">
+          <Link href="/search?mode=text" aria-label="Search products" className={iconLink}>
+            <Search className="size-[22px]" strokeWidth={2.2} aria-hidden />
           </Link>
-          <Link href="/profile" className="flex min-h-11 items-center px-2 text-sm font-medium text-ink underline-offset-4 hover:underline">
-            Account
+          <Link href="/cart" aria-label="Cart" className={iconLink}>
+            <ShoppingCart className="size-[22px]" strokeWidth={2.2} aria-hidden />
+          </Link>
+          <Link href="/profile" aria-label="Account" className={iconLink}>
+            <UserRound className="size-[22px]" strokeWidth={2.2} aria-hidden />
           </Link>
         </nav>
       </div>
-      <KenteStripe />
     </header>
   );
 }

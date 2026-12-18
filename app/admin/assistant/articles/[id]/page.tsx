@@ -50,7 +50,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
         </div>
         <label className="block text-sm font-medium">
           Body (markdown)
-          <textarea name="body" defaultValue={a?.body} required rows={22} className="mt-1 w-full rounded-md border border-input bg-white p-2 font-mono text-sm" />
+          <textarea name="body" defaultValue={a?.body} required rows={22} className="mt-1 w-full rounded-xl border border-input bg-white p-2 font-mono text-sm" />
         </label>
         <label className="block text-sm font-medium">
           Tags (comma-separated)
@@ -58,7 +58,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
         </label>
         <label className="block text-sm font-medium">
           Official sources (one link per line)
-          <textarea name="sourceUrls" defaultValue={a?.sourceUrls.join("\n")} rows={3} className="mt-1 w-full rounded-md border border-input bg-white p-2 text-sm" />
+          <textarea name="sourceUrls" defaultValue={a?.sourceUrls.join("\n")} rows={3} className="mt-1 w-full rounded-xl border border-input bg-white p-2 text-sm" />
         </label>
         <div className="flex flex-wrap items-center gap-4">
           <label className="text-sm font-medium">

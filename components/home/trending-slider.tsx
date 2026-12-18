@@ -20,7 +20,7 @@ export async function TrendingSlider() {
   return (
     <section aria-labelledby="home-trending" className="space-y-3">
       <TrendingHeading />
-      <Slider label="Trending from China" slideClassName="w-40 sm:w-44">
+      <Slider label="Trending from China" slideClassName="w-44 sm:w-48">
         {products.map((p) => (
           <ProductCard key={`${p.platform}:${p.productId}`} product={p} cnyToGhs={fx.CNY_GHS} />
         ))}
@@ -47,11 +47,11 @@ function TrendingHeading() {
 export function TrendingSkeleton() {
   return (
     <div aria-hidden className="space-y-3">
-      <div className="h-7 w-48 animate-pulse rounded-md bg-secondary" />
+      <div className="h-7 w-48 animate-pulse rounded-xl bg-secondary" />
       <div className="flex gap-3 overflow-hidden">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="w-40 shrink-0 space-y-2 rounded-lg border bg-white p-2">
-            <div className="aspect-square animate-pulse rounded-md bg-secondary" />
+          <div key={i} className="w-40 shrink-0 space-y-2 rounded-2xl bg-white p-2 ring-1 ring-border/70">
+            <div className="aspect-square animate-pulse rounded-xl bg-secondary" />
             <div className="h-3 w-full animate-pulse rounded bg-secondary" />
             <div className="h-3 w-2/3 animate-pulse rounded bg-secondary" />
           </div>

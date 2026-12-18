@@ -13,7 +13,7 @@ export default async function OrdersPage() {
   const rows = await listOrders(user.id);
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">My orders</h1>
+      <h1 className="text-3xl font-bold">My orders</h1>
       {rows.length === 0 ? (
         <Card className="space-y-2">
           <p>No orders yet.</p>

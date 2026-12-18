@@ -24,7 +24,7 @@ export default async function MockCheckoutPage({ searchParams }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Mock checkout</h1>
+      <h1 className="text-3xl font-bold">Mock checkout</h1>
       <p className="text-sm text-muted-foreground">Test mode: no money moves. Pick what the customer does on Paystack.</p>
       <Card className="space-y-1">
         <p className="text-sm text-muted-foreground">Reference {payment.reference}</p>

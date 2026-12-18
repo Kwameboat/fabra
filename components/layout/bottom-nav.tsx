@@ -16,8 +16,11 @@ const ITEMS = [
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-3xl grid-cols-5">
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 [background:linear-gradient(to_top,var(--color-paper)_55%,transparent)]"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5 rounded-[1.4rem] bg-ink p-1.5 shadow-[0_14px_34px_-12px_rgb(22_22_22/0.55)] ring-1 ring-white/10">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
@@ -26,13 +29,11 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
-                  active ? "text-ink" : "text-muted-foreground",
+                  "flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold transition-colors",
+                  active ? "bg-primary text-ink" : "text-white/70 hover:text-white",
                 )}
               >
-                <span className={cn("rounded-full px-3 py-0.5", active && "bg-primary")}>
-                  <Icon className="size-5" aria-hidden />
-                </span>
+                <Icon className="size-5" strokeWidth={active ? 2.4 : 2} aria-hidden />
                 {label}
               </Link>
             </li>

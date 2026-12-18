@@ -15,7 +15,7 @@ export function ChatLauncher({ assistantName }: { assistantName: string }) {
   return (
     <>
       {open ? (
-        <div role="dialog" aria-modal="true" aria-label={assistantName} className="fixed inset-0 z-50 flex flex-col bg-cream sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[36rem] sm:w-[25rem] sm:rounded-xl sm:border sm:shadow-xl">
+        <div role="dialog" aria-modal="true" aria-label={assistantName} className="fixed inset-0 z-50 flex flex-col bg-paper sm:inset-auto sm:bottom-24 sm:right-4 sm:h-[36rem] sm:w-[25rem] sm:rounded-xl sm:border sm:shadow-xl">
           <div className="flex items-center justify-between border-b bg-ink px-3 py-2 text-white sm:rounded-t-xl">
             <p className="font-display font-bold">{assistantName}</p>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="rounded p-2">
@@ -29,7 +29,7 @@ export function ChatLauncher({ assistantName }: { assistantName: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-20 right-4 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-ink shadow-lg"
+          className="fixed bottom-28 right-4 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-ink shadow-[0_12px_28px_-8px_rgb(233_168_0/0.85)] ring-4 ring-white transition-transform hover:scale-105"
           aria-label={`Chat with ${assistantName}`}
         >
           <MessageCircle className="size-6" aria-hidden />

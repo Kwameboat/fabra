@@ -1,3 +1,5 @@
+import { Camera, SearchX } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PhotoSearch } from "@/components/catalog/photo-search";
 import { ProductCard } from "@/components/catalog/product-card";
@@ -14,6 +16,8 @@ import { getStorage } from "@/lib/storage";
 
 export const metadata = { title: "Find a product" };
 
+const POPULAR = ["Sneakers", "Wigs", "Phone cases", "Handbags", "Smart watch", "LED lights", "Kitchen", "Kids clothes"];
+
 interface Props {
   searchParams: Promise<{ url?: string; q?: string; mode?: string; photo?: string }>;
 }
@@ -25,6 +29,8 @@ export default async function SearchPage({ searchParams }: Props) {
   if (url?.trim()) {
     const parsed = await parseProductInput(url);
     if (parsed) redirect(`/p/${parsed.platform}/${parsed.productId}`);
+    // The home box takes links and plain words: words become a text search.
+    if (!/https?:\/\/|www\.|\.(com|cn|net)\b/i.test(url)) redirect(`/search?q=${encodeURIComponent(url.trim().slice(0, 120))}`);
     linkError = "We couldn't read that link. Paste a product page link from 1688, Taobao, Tmall, Pinduoduo or AliExpress.";
   }
 
@@ -60,7 +66,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Find a product</h1>
+      <h1 className="text-3xl font-bold">Find a product</h1>
 
       {linkError ? (
         <Card role="alert" className="border-destructive">
@@ -79,9 +85,33 @@ export default async function SearchPage({ searchParams }: Props) {
         <label htmlFor="q" className="sr-only">
           What are you looking for?
         </label>
-        <Input id="q" name="q" defaultValue={query} placeholder="e.g. running shoes, wig, LED strip" />
-        <Button type="submit">Search</Button>
+        <Input id="q" name="q" defaultValue={query} placeholder="e.g. running shoes, wig, LED strip" autoFocus={mode === "text" && !query} enterKeyHint="search" />
+        <Button type="submit" className="px-5">
+          Search
+        </Button>
       </form>
+
+      {!query && !photoPath ? (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-muted-foreground">Popular right now</p>
+          <ul className="flex flex-wrap gap-2">
+            {POPULAR.map((w) => (
+              <li key={w}>
+                <Link href={`/search?q=${encodeURIComponent(w)}`} className="inline-flex min-h-10 items-center rounded-full bg-white px-4 text-sm font-semibold ring-1 ring-border transition-colors hover:bg-secondary">
+                  {w}
+                </Link>
+              </li>
+            ))}
+            {mode !== "photo" ? (
+              <li>
+                <Link href="/search?mode=photo" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-white">
+                  <Camera className="size-4 text-kente-gold" aria-hidden /> Search by photo
+                </Link>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
 
       {searchError ? (
         <Card role="alert" className="border-destructive">
@@ -100,7 +130,11 @@ export default async function SearchPage({ searchParams }: Props) {
             </div>
           </>
         ) : (
-          <p className="text-muted-foreground">Nothing found for {label}. Try other words, or paste the product link.</p>
+          <Card className="py-8 text-center">
+            <SearchX className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />
+            <p className="font-semibold">Nothing found for {label}.</p>
+            <p className="text-sm text-muted-foreground">Try other words, or paste the product link.</p>
+          </Card>
         )
       ) : null}
     </section>
