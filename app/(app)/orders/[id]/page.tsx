@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { getOrderForUser } from "@/lib/orders/queries";
 import { orderNumberLabel } from "@/lib/payments/reference";
 import { PayBalanceButton } from "./pay-balance";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export const metadata = { title: "Order", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         {items.map((it) => (
           <div key={it.id} className="flex gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={it.product.images[0]} alt="" className="size-14 shrink-0 rounded bg-secondary object-cover" />
+            <img src={productImageSrc(it.product.images[0])} alt="" className="size-14 shrink-0 rounded bg-secondary object-cover" />
             <div className="min-w-0 text-sm">
               <p className="line-clamp-2 font-medium">{it.product.titleEn}</p>
               <p className="text-muted-foreground">

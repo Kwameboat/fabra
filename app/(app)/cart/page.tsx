@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { listCart } from "@/lib/cart/service";
 import { removeFromCart, updateCartQuantity } from "./actions";
 import { QuoteCartForm } from "./quote-cart-form";
+import { productImageSrc } from "@/lib/catalog/image-url";
 
 export const metadata = { title: "Cart", robots: { index: false } };
 
@@ -30,7 +31,7 @@ export default async function CartPage() {
               <li key={it.id}>
                 <Card className="flex gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {it.snapshot.image ? <img src={it.snapshot.image} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" /> : null}
+                  {it.snapshot.image ? <img src={productImageSrc(it.snapshot.image)} alt="" className="size-16 shrink-0 rounded bg-secondary object-cover" /> : null}
                   <div className="min-w-0 flex-1 space-y-2 text-sm">
                     <Link href={`/p/${it.platform}/${it.productId}`} className="line-clamp-2 font-medium">
                       {it.snapshot.titleEn}
