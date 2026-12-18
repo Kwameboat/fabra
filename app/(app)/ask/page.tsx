@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { BookOpen, ChevronRight } from "lucide-react";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { Card } from "@/components/ui/card";
 import { BRAND } from "@/lib/brand";
 import { listPublishedArticles } from "@/lib/kb/public";
 
@@ -22,32 +22,42 @@ const SUGGESTED = [
 export default async function AskPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const articles = await listPublishedArticles();
-  return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-bold">Ask {BRAND.assistantName}</h1>
-        <p className="text-muted-foreground">Shipping, customs and duty, buying from China, paying suppliers, and selling in Ghana. Answers come with sources.</p>
-      </div>
-      <Card className="flex h-[70vh] min-h-[28rem] flex-col p-0">
-        <ChatPanel assistantName={BRAND.assistantName} suggestions={SUGGESTED} autoSend={q?.slice(0, 500) ?? null} channel="web" className="flex-1" />
-      </Card>
-      <p className="text-xs text-muted-foreground">
-        General information, not legal, tax or financial advice. Rules and rates change: check the official source for anything important.
-      </p>
-      {articles.length ? (
-        <div className="space-y-2">
-          <h2 className="text-lg font-bold">Guides</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {articles.map((a) => (
-              <li key={a.slug}>
-                <Link href={`/ask/kb/${a.slug}`} className="block rounded-xl border bg-white p-3 text-sm hover:border-ink">
-                  {a.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+  const guides = articles.length ? (
+    <section aria-labelledby="guides-heading" className="space-y-2">
+      <h2 id="guides-heading" className="px-1 text-sm font-bold text-muted-foreground">
+        Guides
+      </h2>
+      <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/80 bg-white shadow-soft">
+        {articles.map((a) => (
+          <li key={a.slug}>
+            <Link href={`/ask/kb/${a.slug}`} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm hover:bg-paper">
+              <BookOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex-1">{a.title}</span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="px-1 text-xs text-muted-foreground">General information, not legal, tax or financial advice. Rules and rates change.</p>
     </section>
+  ) : null;
+
+  return (
+    <div className="-mt-5">
+      <ChatPanel
+        variant="page"
+        channel="web"
+        assistantName={BRAND.assistantName}
+        suggestions={SUGGESTED}
+        autoSend={q?.slice(0, 500) ?? null}
+        emptyExtra={guides}
+        title={
+          <h1 className="truncate text-base font-bold">
+            <span className="sr-only">Ask </span>
+            {BRAND.assistantName}
+          </h1>
+        }
+      />
+    </div>
   );
 }

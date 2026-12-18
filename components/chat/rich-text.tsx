@@ -1,38 +1,73 @@
 import { Fragment } from "react";
 
-/** Minimal, safe rendering of assistant text: paragraphs, bullet/numbered lists, **bold** and links. */
+const LIST_RE = /^\s*([-*•]|\d+[.)])\s+/;
+
+/** Minimal, safe rendering of assistant text: headings, paragraphs, bullet/numbered lists, **bold** and links. */
 export function RichText({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/);
   return (
-    <div className="space-y-2">
-      {blocks.map((block, i) => {
-        const lines = block.split("\n").filter((l) => l.trim());
-        if (lines.length && lines.every((l) => /^\s*([-*•]|\d+[.)])\s+/.test(l))) {
-          const ordered = /^\s*\d/.test(lines[0]!);
-          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+[.)])\s+/, ""))}</li>);
-          return ordered ? (
-            <ol key={i} className="list-decimal space-y-1 pl-5">
-              {items}
-            </ol>
-          ) : (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {items}
-            </ul>
-          );
-        }
-        return (
-          <p key={i}>
-            {lines.map((l, j) => (
-              <Fragment key={j}>
-                {j > 0 ? <br /> : null}
-                {inline(l.replace(/^#{1,6}\s+/, ""))}
-              </Fragment>
-            ))}
-          </p>
-        );
-      })}
+    <div className="space-y-3">
+      {blocks.map((block, i) => (
+        <Block key={i} lines={block.split("\n").filter((l) => l.trim())} />
+      ))}
     </div>
   );
+}
+
+/** A block can mix a heading line, plain lines and list lines; each run is rendered on its own. */
+function Block({ lines }: { lines: string[] }) {
+  const out: React.ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (LIST_RE.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && LIST_RE.test(lines[i]!)) items.push(lines[i++]!);
+      const ordered = /^\s*\d/.test(items[0]!);
+      const lis = items.map((l, j) => <li key={j}>{inline(l.replace(LIST_RE, ""))}</li>);
+      out.push(
+        ordered ? (
+          <ol key={out.length} className="list-decimal space-y-1 pl-5 marker:text-muted-foreground">
+            {lis}
+          </ol>
+        ) : (
+          <ul key={out.length} className="list-disc space-y-1 pl-5 marker:text-muted-foreground">
+            {lis}
+          </ul>
+        ),
+      );
+      continue;
+    }
+    if (isHeading(line, i, lines.length)) {
+      out.push(
+        <p key={out.length} className="font-display font-bold tracking-tight">
+          {inline(line.replace(/^#{1,6}\s+/, "").replace(/^\*\*(.+)\*\*$/, "$1"))}
+        </p>,
+      );
+      i++;
+      continue;
+    }
+    const para: string[] = [];
+    while (i < lines.length && !LIST_RE.test(lines[i]!) && !(para.length && /^#{1,6}\s/.test(lines[i]!))) para.push(lines[i++]!);
+    out.push(
+      <p key={out.length}>
+        {para.map((l, j) => (
+          <Fragment key={j}>
+            {j > 0 ? <br /> : null}
+            {inline(l)}
+          </Fragment>
+        ))}
+      </p>,
+    );
+  }
+  return out.length === 1 ? out[0] : <div className="space-y-1.5">{out}</div>;
+}
+
+/** "# Title", "**Title**" on its own line, or a short first line with no end punctuation that has text under it. */
+function isHeading(line: string, index: number, count: number) {
+  const t = line.trim();
+  if (/^#{1,6}\s+/.test(t) || /^\*\*[^*]+\*\*$/.test(t)) return true;
+  return index === 0 && count > 1 && t.length <= 60 && !/[.,;:!?)"”]$/.test(t);
 }
 
 function inline(text: string) {
