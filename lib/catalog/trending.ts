@@ -35,9 +35,14 @@ export const MAX_PICK_KG = 1;
 // 24 h in memory per server; failed or thin refreshes retry after an hour.
 const TTL_MS = 24 * 3600_000;
 const RETRY_MS = 3600_000;
+/** While picks are being fetched from 1688, look again soon so they appear within minutes. */
+const WARMING_RETRY_MS = 5 * 60_000;
+/** Fillers (most-seen saved 1688 products) must cost at most this much to count as cheap. */
+const FILLER_MAX_YUAN = 100;
 let cache: { at: number; ttl: number; items: ProductSummary[] } | undefined;
 let inflight: Promise<ProductSummary[]> | undefined;
 let warming: Promise<void> | undefined;
+let lastWarmAt = 0;
 
 /** Best-seller products for the home page (1688, cheap, light). */
 export async function getTrendingProducts(limit = GHANA_PICKS.length): Promise<ProductSummary[]> {
@@ -52,9 +57,15 @@ export async function getTrendingProducts(limit = GHANA_PICKS.length): Promise<P
  * The cheapest light 1688 product under the pick's price cap, trusted suppliers first. Products
  * whose title shows they are heavy (e.g. shoes for a "slippers" search) are skipped.
  */
-export function choosePick(items: ProductSummary[], pick: { maxYuan: number }, seen: Set<string>): ProductSummary | undefined {
+export function choosePick(
+  items: ProductSummary[],
+  pick: { maxYuan: number },
+  seen: Set<string>,
+): ProductSummary | undefined {
   return items
-    .filter((p) => p.platform === "1688" && p.priceFen <= pick.maxYuan * 100 && !seen.has(`${p.platform}:${p.productId}`))
+    .filter(
+      (p) => p.platform === "1688" && p.priceFen <= pick.maxYuan * 100 && !seen.has(`${p.platform}:${p.productId}`),
+    )
     .filter((p) => (typicalWeightKg(p.titleEn) ?? 0) <= MAX_PICK_KG)
     .sort((a, b) => Number(b.trusted ?? false) - Number(a.trusted ?? false) || a.priceFen - b.priceFen)[0];
 }
@@ -88,11 +99,18 @@ async function refresh(): Promise<ProductSummary[]> {
     items.push(hit);
   });
   if (paid && missing.length) warm(missing);
-  if (paid && items.length < GHANA_PICKS.length / 2) {
-    // Until the picks are fetched, fill with the most-seen cheap, light 1688 products.
-    for (const p of await popularProducts(GHANA_PICKS.length * 3).catch(() => [])) {
-      if (items.length >= GHANA_PICKS.length / 2) break;
-      if (p.platform !== "1688" || seen.has(`${p.platform}:${p.productId}`) || (typicalWeightKg(p.titleEn) ?? 0) > MAX_PICK_KG) continue;
+  if (paid && items.length < GHANA_PICKS.length) {
+    // Until every pick is fetched, fill the row with the most-seen cheap, light 1688 products,
+    // so the row shows from the first visit after a deploy.
+    for (const p of await popularProducts(GHANA_PICKS.length * 4).catch(() => [])) {
+      if (items.length >= GHANA_PICKS.length) break;
+      if (
+        p.platform !== "1688" ||
+        p.priceFen > FILLER_MAX_YUAN * 100 ||
+        seen.has(`${p.platform}:${p.productId}`) ||
+        (typicalWeightKg(p.titleEn) ?? 0) > MAX_PICK_KG
+      )
+        continue;
       seen.add(`${p.platform}:${p.productId}`);
       items.push(p);
     }
@@ -100,29 +118,39 @@ async function refresh(): Promise<ProductSummary[]> {
   const healthy = missing.length === 0 && failed === 0;
   // Keep the last good list while retrying, rather than hiding the slider.
   const keep = !healthy && cache && cache.items.length > items.length ? cache.items : items;
-  cache = { at: Date.now(), ttl: healthy ? TTL_MS : RETRY_MS, items: keep };
+  cache = { at: Date.now(), ttl: healthy ? TTL_MS : warming ? WARMING_RETRY_MS : RETRY_MS, items: keep };
   return keep;
 }
 
-/** Fetches picks from 1688 one at a time in the background (never more than one round at once). */
+/** Fetches picks from 1688 in the background, three at a time (never more than one round at once). */
 function warm(queries: string[]) {
-  if (warming) return;
-  warming = (async () => {
-    for (const q of queries) {
+  // At most one round an hour: picks 1688 has nothing cheap for stay missing without new searches.
+  if (warming || Date.now() - lastWarmAt < RETRY_MS) return;
+  lastWarmAt = Date.now();
+  const queue = [...queries];
+  const worker = async () => {
+    for (let q = queue.shift(); q; q = queue.shift()) {
       try {
         await searchProductsCached(q, { platform: "1688" });
       } catch (err) {
         logger.warn({ err: String(err), q }, "Could not fetch best-seller pick from 1688");
       }
     }
-  })().finally(() => {
-    warming = undefined;
-  });
+  };
+  warming = Promise.all([worker(), worker(), worker()])
+    .then(() => {
+      // Show the fetched picks at the next home view instead of waiting for the retry timer.
+      cache = undefined;
+    })
+    .finally(() => {
+      warming = undefined;
+    });
 }
 
 /** Tests only. */
 export function resetTrendingCache() {
   cache = undefined;
+  lastWarmAt = 0;
 }
 
 /** Tests only: waits for background fetching to finish. */
