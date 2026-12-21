@@ -5,6 +5,7 @@
  *   pnpm admin:access 0241234567            make this number an admin, show its latest code
  *   pnpm admin:access 0241234567 staff      staff instead of admin
  *   pnpm admin:access 0241234567 customer   take access away
+ *   pnpm admin:access 0241234567 --reset-authenticator   remove their authenticator app (lost phone)
  *
  * Only someone with Coolify (server) access can run this: nothing is opened on the website.
  * The number must have tapped "Send code" on /login once, so its account exists.
@@ -16,6 +17,8 @@ const ROLES = ["admin", "staff", "customer"] as const;
 type Role = (typeof ROLES)[number];
 
 const args = process.argv.slice(2);
+const resetAuthenticator = args.includes("--reset-authenticator");
+if (resetAuthenticator) args.splice(args.indexOf("--reset-authenticator"), 1);
 const last = args.at(-1)?.toLowerCase();
 const roleArg = last && (ROLES as readonly string[]).includes(last) ? (args.pop() as string) : "admin";
 const input = args.join(" "); // "024 123 4567" works without quotes
@@ -40,6 +43,11 @@ async function main() {
     return;
   }
   const user = users[0];
+  if (resetAuthenticator) {
+    const removed = await sql`delete from public.staff_totp where user_id = ${user.id} returning user_id`;
+    console.log(removed.length ? `Authenticator app removed for ${phone}. They can set it up again in /admin/security.` : `${phone} had no authenticator app.`);
+    return;
+  }
   if (user.role === role) {
     console.log(`${phone} is already ${role}.`);
   } else {

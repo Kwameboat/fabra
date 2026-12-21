@@ -72,6 +72,8 @@ Login codes go out by WhatsApp. Until the WhatsApp Business account is live (`WH
    It makes that number an admin and, while WhatsApp is in practice mode, prints the login code that was just made for it. Codes last a few minutes, so do this right after tapping Send code.
 3. Type the code on the site, then open `/admin`.
 
+**After that, use an authenticator app instead (no WhatsApp or Terminal needed):** in Admin open **Sign-in security**, tap **Set up authenticator app**, scan the QR code with Google Authenticator (or Microsoft Authenticator, Authy) and type the code it shows. From then on: on `/login` type your number, tap **Send code**, and type the code from the authenticator app. Run `pnpm db:deploy` once after this update so its table exists. Lost the phone? `pnpm admin:access <number> --reset-authenticator` removes it.
+
 Add staff the same way with `pnpm admin:access <number> staff`; take access away with `pnpm admin:access <number> customer`. Only people with Coolify access can do this, and no code is shown on the website, so it is safe to use on the live site (unlike `DEV_TOOLS`).
 
 ## 6. Check it
