@@ -21,6 +21,7 @@ const NAV = [
   { href: "/admin/shipping", label: "Shipping rates" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/audit", label: "Audit log" },
+  { href: "/admin/security", label: "Sign-in security" },
 ];
 
 /** Staff-only, desktop-friendly shell. Every admin page and action also checks the role itself. */

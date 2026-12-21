@@ -3,6 +3,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { exchangeAuthenticatorCode } from "@/lib/auth/totp";
 import { safeNext, sendCodeSchema, verifyCodeSchema } from "@/lib/auth/login-schema";
 import { db, schema } from "@/lib/db";
 import { logger } from "@/lib/logger";
@@ -43,7 +44,9 @@ export async function verifyCode(_prev: FormState, formData: FormData): Promise<
   if (!limit.ok) return { error: "Too many attempts. Request a new code in a few minutes." };
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
+  // Staff can type their authenticator app code instead; it unlocks the code Supabase made for them.
+  const token = (await exchangeAuthenticatorCode(phone, code)) ?? code;
+  const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error || !data.user) return { error: "That code is wrong or has expired." };
 
   // Consent was given on the previous screen (required to request a code). Record it once.

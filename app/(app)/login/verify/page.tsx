@@ -21,6 +21,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
       <Link href="/login" className="inline-flex min-h-11 items-center text-sm underline">
         Use a different number or resend
       </Link>
+      <p className="text-xs text-muted-foreground">FaBraH staff: you can type the code from your authenticator app instead.</p>
     </section>
   );
 }

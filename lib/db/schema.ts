@@ -1062,3 +1062,31 @@ export const rateLimits = pgTable(
     windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
   },
 ).enableRLS();
+
+// ---------------------------------------------------------------------------
+// Staff sign-in with an authenticator app (TOTP)
+// ---------------------------------------------------------------------------
+
+/** One authenticator per staff/admin user. The secret is AES-GCM encrypted (lib/auth/vault.ts). */
+export const staffTotp = pgTable("staff_totp", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  secretEnc: text("secret_enc").notNull(),
+  /** Null while set-up is waiting for the first code. */
+  enabledAt: timestamp("enabled_at", { withTimezone: true }),
+  /** Last 30-second step accepted, so a code can't be used twice. */
+  lastStep: bigint("last_step", { mode: "number" }).notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}).enableRLS();
+
+/**
+ * Supabase's own login code for a staff phone with an authenticator, kept for a few minutes
+ * (encrypted) so the server can finish the Supabase sign-in after the authenticator code checks out.
+ */
+export const staffLoginRelay = pgTable("staff_login_relay", {
+  phone: text("phone").primaryKey(),
+  codeEnc: text("code_enc").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}).enableRLS();
