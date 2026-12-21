@@ -48,12 +48,12 @@ export async function getProductCached(platform: Platform, productId: string): P
     .limit(1);
   if (hit) {
     const parsed = productSchema.safeParse(hit.data);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return withMinimumOrder(parsed.data);
     logger.warn({ platform, productId }, "Discarding invalid cached product");
   }
 
   const catalog = getCatalog();
-  const product = await catalog.getProduct(platform, productId);
+  const product = withMinimumOrder(await catalog.getProduct(platform, productId));
   // Apify product pages are paid runs: keep them a week (prices are re-checked when staff buy).
   const expiresAt = new Date(Date.now() + (catalog.name === "apify" ? 7 * 24 : CACHE_HOURS) * 3600_000);
   const { raw: _raw, ...data } = product; // raw payloads stay out of the cache to keep rows small
@@ -66,6 +66,15 @@ export async function getProductCached(platform: Platform, productId: string): P
     });
   if (catalog.name !== "mock") await addToCatalogue(catalog.name, product);
   return product;
+}
+
+/**
+ * On 1688 the first price break starts at the minimum order. Some listings report a lower
+ * minimum (often 1), so the larger of the two is used; this also fixes products cached earlier.
+ */
+export function withMinimumOrder(p: Product): Product {
+  const first = [...p.priceTiers].sort((a, b) => a.minQty - b.minQty)[0];
+  return first && first.minQty > p.moq ? { ...p, moq: first.minQty } : p;
 }
 
 /** A product opened from a pasted link joins the catalogue too, so later searches can find it. */

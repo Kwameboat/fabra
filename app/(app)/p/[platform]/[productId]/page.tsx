@@ -77,9 +77,9 @@ export default async function ProductPage({ params }: Props) {
           </span>
           <span className="block text-sm text-muted-foreground sm:inline"> per piece, before shipping</span>
         </p>
-        {product.moq > 1 ? (
+        {product.moq > 1 || product.platform === "1688" ? (
           <p className="inline-block rounded-full bg-gold-soft px-3 py-1 text-sm font-semibold text-ink ring-1 ring-kente-gold/40">
-            Minimum order: {product.moq} pieces
+            Minimum order: {product.moq} {product.moq === 1 ? "piece (this seller sells single pieces)" : "pieces"}
           </p>
         ) : null}
       </header>
@@ -104,6 +104,9 @@ export default async function ProductPage({ params }: Props) {
           productId={product.productId}
           variants={product.variants}
           moq={product.moq}
+          priceTiers={product.priceTiers}
+          cnyToGhs={fx.CNY_GHS}
+          minOrderMinor={shipParams?.minOrderMinor ?? 0}
           shipping={shipping}
         />
       </Card>
