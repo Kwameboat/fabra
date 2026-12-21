@@ -110,7 +110,7 @@ describe.skipIf(!url)("ApifyProvider", async () => {
     expect(map1688Row({ ...r, yearsOnPlatform: 1 })?.trusted).toBeUndefined();
   });
 
-  it("searches both marketplaces in parallel, trusted sellers first, and keeps going if one fails", async () => {
+  it("searches both marketplaces in parallel, 1688 first, trusted sellers first within each, and keeps going if one fails", async () => {
     const both = new ApifyProvider({
       token: "tok",
       actor: "cliqtomedia~taobao-1688-scraper",
@@ -128,7 +128,7 @@ describe.skipIf(!url)("ApifyProvider", async () => {
       }) as typeof fetch,
     });
     const items = await both.searchByText("led");
-    expect(items.map((i) => i.productId)).toEqual(["8813", "8812", "8811", "8814"]);
+    expect(items.map((i) => i.productId)).toEqual(["8812", "8811", "8813", "8814"]);
 
     const oneDown = new ApifyProvider({
       token: "tok",

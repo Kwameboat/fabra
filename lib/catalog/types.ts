@@ -70,6 +70,23 @@ export const productSummarySchema = z.object({
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 
+/**
+ * 1688 is FaBraH's main source: factory and wholesale prices, MOQs and price breaks suit traders
+ * buying to resell in Ghana. Other marketplaces stay available for single retail pieces.
+ */
+export const MAIN_PLATFORM: Platform = "1688";
+
+/** Puts 1688 products first, keeping the order within each group (trusted sellers stay on top). */
+export function mainPlatformFirst<T extends { platform: Platform }>(items: T[]): T[] {
+  return [...items.filter((p) => p.platform === MAIN_PLATFORM), ...items.filter((p) => p.platform !== MAIN_PLATFORM)];
+}
+
+/** Cheapest price break (biggest quantity), when it beats the listed price. */
+export function bulkPrice(p: { priceFen: number; priceTiers?: PriceTier[] }): PriceTier | null {
+  const best = p.priceTiers?.reduce<PriceTier | null>((a, t) => (!a || t.priceFen < a.priceFen ? t : a), null) ?? null;
+  return best && best.priceFen < p.priceFen ? best : null;
+}
+
 export interface ParsedProductUrl {
   platform: Platform;
   productId: string;

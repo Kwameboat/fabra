@@ -7,7 +7,7 @@ import { TrendingSkeleton, TrendingSlider } from "@/components/home/trending-sli
 import { BRAND } from "@/lib/brand";
 
 const STEPS = [
-  { icon: Search, title: "Find it", body: "Paste a 1688, Taobao or AliExpress link, or just type what you want." },
+  { icon: Search, title: "Find it", body: "Paste a 1688 link (or Taobao, AliExpress), or just type what you want." },
   { icon: Wallet, title: "Pay in cedis", body: "See the full price in GHS first. Pay with MoMo or card." },
   { icon: PackageCheck, title: "We bring it", body: "We buy, ship by air or sea, clear customs and update you on WhatsApp." },
 ];
@@ -29,7 +29,7 @@ export default function HomePage() {
             {lead}. <span className="text-kente-gold">{rest.join(". ")}</span>
           </h1>
           <p className="max-w-lg text-[15px] leading-relaxed text-white/75 sm:text-base">
-            Find anything on 1688, Taobao, Tmall or AliExpress. We quote it in cedis, buy it and bring it to your door.
+            Buy at factory prices on 1688, China&apos;s biggest wholesale market, or shop Taobao, Tmall and AliExpress. We quote it in cedis, buy it and bring it to your door.
           </p>
           <form action="/search" method="get" role="search" className="space-y-2.5">
             <label htmlFor="link" className="sr-only">

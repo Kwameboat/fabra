@@ -1,13 +1,17 @@
 import { Flame } from "lucide-react";
 import { connection } from "next/server";
 import { ProductCard } from "@/components/catalog/product-card";
+import { cardShipping } from "@/lib/catalog/card-shipping";
 import { getTrendingProducts } from "@/lib/catalog/trending";
 import { getCurrentRates } from "@/lib/fx/service";
 import { logger } from "@/lib/logger";
 import { SectionHeading } from "./category-slider";
 import { Slider } from "./slider";
 
-/** Slider 3: popular products with prices in cedis. Streams in after the rest of the page. */
+/**
+ * Slider 3: Ghana best-sellers that are very cheap on 1688 and light to ship (lib/catalog/trending),
+ * with item price and estimated air shipping per piece in cedis. Streams in after the rest of the page.
+ */
 export async function TrendingSlider() {
   await connection(); // live prices and catalogue: render per request, never at build time
   const data = await Promise.all([getTrendingProducts(), getCurrentRates()]).catch((err: unknown) => {
@@ -16,16 +20,17 @@ export async function TrendingSlider() {
   });
   if (!data || data[0].length === 0) return null;
   const [products, fx] = data;
+  const shipping = await cardShipping(products);
 
   return (
     <section aria-labelledby="home-trending" className="space-y-3">
       <TrendingHeading />
-      <Slider label="Trending from China" slideClassName="w-44 sm:w-48">
+      <Slider label="Ghana best-sellers from 1688" slideClassName="w-44 sm:w-48">
         {products.map((p) => (
-          <ProductCard key={`${p.platform}:${p.productId}`} product={p} cnyToGhs={fx.CNY_GHS} />
+          <ProductCard key={`${p.platform}:${p.productId}`} product={p} cnyToGhs={fx.CNY_GHS} shipPerPcMinor={shipping.get(`${p.platform}:${p.productId}`)} />
         ))}
       </Slider>
-      <p className="text-xs text-muted-foreground">Approximate item price before shipping. Tap for your full price in GHS.</p>
+      <p className="text-xs text-muted-foreground">Cheap on 1688 and light to ship. Air shipping per piece is an estimate; tap for your full price in GHS.</p>
     </section>
   );
 }
@@ -37,7 +42,7 @@ function TrendingHeading() {
         <Flame className="size-4" aria-hidden />
       </span>
       <div className="flex-1">
-        <SectionHeading id="home-trending" title="Trending from China" href="/search?mode=text" linkLabel="Search more" />
+        <SectionHeading id="home-trending" title="Ghana best-sellers from 1688" href="/search?mode=text" linkLabel="Search more" />
       </div>
     </div>
   );

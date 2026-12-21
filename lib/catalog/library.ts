@@ -99,7 +99,8 @@ export async function saveProducts(provider: string, items: ProductSummary[]) {
 
 /**
  * Full-text search of the saved catalogue (English stemming). Products matching every word come
- * first, then products matching some of the words, best match and most often seen first.
+ * first, then products matching some of the words; within each, 1688 first, then trusted sellers,
+ * best match and most often seen.
  */
 export async function localSearch(query: string, platform?: Platform): Promise<{ item: ProductSummary; allWords: boolean }[]> {
   const q = query.trim().slice(0, 200);
@@ -125,7 +126,7 @@ export async function localSearch(query: string, platform?: Platform): Promise<{
     select platform, product_id, title_en, image, price_fen, moq, seller_rating, seller_name, trusted, price_tiers, (tsv @@ q.qa) as all_words
     from catalog_products, q
     where not hidden and q.any_words is not null and tsv @@ to_tsquery('simple', q.any_words) ${platformFilter}
-    order by all_words desc, trusted desc, ts_rank(tsv, to_tsquery('simple', q.any_words)) desc, times_seen desc, last_seen_at desc
+    order by all_words desc, (platform = '1688') desc, trusted desc, ts_rank(tsv, to_tsquery('simple', q.any_words)) desc, times_seen desc, last_seen_at desc
     limit ${MAX_RESULTS}
   `);
   return rows.map((r) => ({
@@ -194,13 +195,13 @@ function extras(sellerName: string | null, trusted: boolean, priceTiers: { minQt
   return { ...(sellerName ? { sellerName } : {}), ...(trusted ? { trusted } : {}), ...(priceTiers?.length ? { priceTiers } : {}) };
 }
 
-/** Most-seen visible catalogue products, trusted sellers first (home page "Trending" without paid searches). */
+/** Most-seen visible catalogue products, 1688 and trusted sellers first (home page "Trending" without paid searches). */
 export async function popularProducts(limit: number): Promise<ProductSummary[]> {
   const rows = await db
     .select()
     .from(schema.catalogProducts)
     .where(eq(schema.catalogProducts.hidden, false))
-    .orderBy(desc(schema.catalogProducts.timesSeen), desc(schema.catalogProducts.trusted), desc(schema.catalogProducts.lastSeenAt))
+    .orderBy(desc(sql`${schema.catalogProducts.platform} = '1688'`), desc(schema.catalogProducts.timesSeen), desc(schema.catalogProducts.trusted), desc(schema.catalogProducts.lastSeenAt))
     .limit(limit);
   return rows.map((r) => ({
     platform: r.platform,

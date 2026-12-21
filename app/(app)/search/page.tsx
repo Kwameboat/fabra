@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { parseProductInput } from "@/lib/catalog/resolve-short-link";
+import { cardShipping } from "@/lib/catalog/card-shipping";
 import { getCatalog, searchProductsCached } from "@/lib/catalog/service";
 import type { ProductSummary } from "@/lib/catalog/types";
 import { chatVisitor } from "@/lib/ai/visitor";
@@ -19,11 +20,13 @@ export const metadata = { title: "Find a product" };
 const POPULAR = ["Sneakers", "Wigs", "Phone cases", "Handbags", "Smart watch", "LED lights", "Kitchen", "Kids clothes"];
 
 interface Props {
-  searchParams: Promise<{ url?: string; q?: string; mode?: string; photo?: string }>;
+  searchParams: Promise<{ url?: string; q?: string; mode?: string; photo?: string; in?: string }>;
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const { url, q, mode, photo } = await searchParams;
+  const { url, q, mode, photo, in: market } = await searchParams;
+  // "?in=1688" limits results to 1688 (wholesale); by default 1688 comes first, then other marketplaces.
+  const only1688 = market === "1688";
 
   let linkError: string | null = null;
   if (url?.trim()) {
@@ -53,9 +56,10 @@ export default async function SearchPage({ searchParams }: Props) {
   const [found, fx] = photoPath
     ? await Promise.all([searchOrEmpty(async () => getCatalog().searchByImage({ url: await getStorage().signedUrl("search-images", photoPath, 600) })), getCurrentRates()])
     : query
-      ? await Promise.all([searchOrEmpty(() => searchProductsCached(query)), getCurrentRates()])
+      ? await Promise.all([searchOrEmpty(() => searchProductsCached(query, only1688 ? { platform: "1688" } : undefined)), getCurrentRates()])
       : [[], null];
   const results = found ?? [];
+  const shipping = results.length ? await cardShipping(results) : new Map<string, number>();
   const searchError =
     found === null
       ? photoPath
@@ -66,7 +70,10 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-3xl font-bold">Find a product</h1>
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold">Find a product</h1>
+        <p className="text-sm text-muted-foreground">Factory prices from 1688, China&apos;s biggest wholesale market, first. Taobao and Tmall too.</p>
+      </div>
 
       {linkError ? (
         <Card role="alert" className="border-destructive">
@@ -85,11 +92,19 @@ export default async function SearchPage({ searchParams }: Props) {
         <label htmlFor="q" className="sr-only">
           What are you looking for?
         </label>
+        {only1688 ? <input type="hidden" name="in" value="1688" /> : null}
         <Input id="q" name="q" defaultValue={query} placeholder="e.g. running shoes, wig, LED strip" autoFocus={mode === "text" && !query} enterKeyHint="search" />
         <Button type="submit" className="px-5">
           Search
         </Button>
       </form>
+
+      {query && !photoPath ? (
+        <nav aria-label="Marketplaces" className="flex gap-2">
+          <MarketChip href={`/search?q=${encodeURIComponent(query)}`} active={!only1688} label="All marketplaces" />
+          <MarketChip href={`/search?q=${encodeURIComponent(query)}&in=1688`} active={only1688} label="1688 wholesale only" />
+        </nav>
+      ) : null}
 
       {!query && !photoPath ? (
         <div className="space-y-2">
@@ -121,11 +136,12 @@ export default async function SearchPage({ searchParams }: Props) {
         results.length > 0 ? (
           <>
             <p className="text-sm text-muted-foreground">
-              {results.length} result{results.length === 1 ? "" : "s"} for {label}. Prices are approximate before shipping.
+              {results.length} result{results.length === 1 ? "" : "s"} for {label}
+              {only1688 ? " on 1688" : ""}. Item prices are approximate; air shipping per piece is an estimate. Buying more? 1688 sellers drop the price at bigger quantities.
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {results.map((r) => (
-                <ProductCard key={`${r.platform}:${r.productId}`} product={r} cnyToGhs={fx.CNY_GHS} />
+                <ProductCard key={`${r.platform}:${r.productId}`} product={r} cnyToGhs={fx.CNY_GHS} shipPerPcMinor={shipping.get(`${r.platform}:${r.productId}`)} />
               ))}
             </div>
           </>
@@ -138,5 +154,17 @@ export default async function SearchPage({ searchParams }: Props) {
         )
       ) : null}
     </section>
+  );
+}
+
+function MarketChip({ href, active, label }: { href: string; active: boolean; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ring-1 transition-colors ${active ? "bg-ink text-white ring-ink" : "bg-white ring-border hover:bg-secondary"}`}
+    >
+      {label}
+    </Link>
   );
 }

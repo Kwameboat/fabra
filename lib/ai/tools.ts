@@ -11,6 +11,9 @@ import { convertMinor } from "@/lib/fx/decimal";
 import { getCurrentRates } from "@/lib/fx/service";
 import { searchKnowledge, GOOD_MATCH_SIMILARITY } from "@/lib/kb/service";
 import { formatMoney } from "@/lib/money";
+import { shippingWeightKg } from "@/lib/catalog/weights";
+import { airFreightPerPieceMinor } from "@/lib/shipping/item-estimate";
+import { loadItemShippingParams } from "@/lib/shipping/item-params";
 import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/state-machine";
 import { orderNumberLabel } from "@/lib/payments/reference";
 import type { QuoteLine } from "@/lib/pricing/types";
@@ -67,6 +70,14 @@ async function ghsFromFen(fen: number) {
   return convertMinor(fen, fx.CNY_GHS, config.fx_margin_bps);
 }
 
+/** Estimated air freight per piece (shared parcel), for the assistant's answers. */
+async function airShippingPerPiece(p: { weightKg?: number | null; titleEn: string; title?: string; category?: string }): Promise<string | null> {
+  const params = await loadItemShippingParams();
+  if (!params) return null;
+  const minor = airFreightPerPieceMinor(params, shippingWeightKg(p, params.defaultWeights).kg);
+  return minor ? formatMoney(minor) : null;
+}
+
 async function describeProduct(p: Product) {
   const variants = await Promise.all(
     p.variants.slice(0, 12).map(async (v) => ({
@@ -83,6 +94,8 @@ async function describeProduct(p: Product) {
     productId: p.productId,
     title: p.titleEn,
     moq: p.moq,
+    priceBreaks: await priceBreaks(p.priceTiers),
+    approxAirShippingPerPieceGhs: await airShippingPerPiece(p),
     sellerRating: p.sellerRating,
     weightKnown: p.weightKg !== null,
     variants,
@@ -98,15 +111,24 @@ async function summarise(results: ProductSummary[]) {
       title: r.titleEn,
       fromPriceGhs: formatMoney(await ghsFromFen(r.priceFen)),
       moq: r.moq,
+      priceBreaks: await priceBreaks(r.priceTiers ?? []),
+      approxAirShippingPerPieceGhs: await airShippingPerPiece(r),
       sellerRating: r.sellerRating,
       productPage: appUrl(`/p/${r.platform}/${r.productId}`),
     })),
   );
 }
 
+/** 1688 price breaks in GHS, e.g. "GHS 30.00 each from 3 pcs, GHS 25.00 each from 50 pcs". Empty when there are none. */
+async function priceBreaks(tiers: { minQty: number; priceFen: number }[]): Promise<string> {
+  if (tiers.length < 2) return "";
+  const parts = await Promise.all(tiers.map(async (t) => `${formatMoney(await ghsFromFen(t.priceFen))} each from ${t.minQty} pcs`));
+  return parts.join(", ");
+}
+
 function listSummary(items: Awaited<ReturnType<typeof summarise>>, intro: string) {
   if (!items.length) return "No matching products found. Ask the customer for a product link or a clearer description.";
-  return `${intro}\n${items.map((i) => `- ${i.title}: from ${i.fromPriceGhs} per item before shipping${i.moq > 1 ? ` (minimum order ${i.moq})` : ""}. ${i.productPage}`).join("\n")}`;
+  return `${intro}\n${items.map((i) => `- ${i.title} [${i.platform}]: from ${i.fromPriceGhs} per item before shipping${i.moq > 1 ? ` (minimum order ${i.moq})` : ""}${i.priceBreaks ? `; price breaks: ${i.priceBreaks}` : ""}${i.approxAirShippingPerPieceGhs ? `; air shipping about ${i.approxAirShippingPerPieceGhs} per piece (estimate)` : ""}. ${i.productPage}`).join("\n")}`;
 }
 
 const platform = z.enum(PLATFORMS);
@@ -122,7 +144,7 @@ export const TOOLS = [
       const product = await describeProduct(await getProductCached(parsed.platform, parsed.productId));
       const options = product.variants.map((v) => `${v.options || "default"} (${v.approxItemPriceGhs})`).join("; ");
       return {
-        summary: `Found "${product.title}". Options: ${options}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""} Item prices only; shipping, fees and duty come with the quote. Product page: ${product.productPage}`,
+        summary: `Found "${product.title}". Options: ${options}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""}${product.priceBreaks ? ` Price breaks: ${product.priceBreaks}.` : ""}${product.approxAirShippingPerPieceGhs ? ` Air shipping is about ${product.approxAirShippingPerPieceGhs} per piece (estimate).` : ""} Item prices only; shipping, fees and duty come with the quote. Product page: ${product.productPage}`,
         data: product,
         sources: [{ kind: "link", title: product.title, url: product.productPage }],
       };
@@ -130,7 +152,7 @@ export const TOOLS = [
   }),
   define({
     name: "search_products_by_text",
-    description: "Search the supported Chinese marketplaces by description (English is fine).",
+    description: "Search the Chinese marketplaces by description (English is fine). 1688 (wholesale, the main source) results come first; set platform to \"1688\" for 1688 only.",
     schema: z.object({ query: z.string().min(2).max(200), platform: platform.optional() }),
     async run({ query, platform: p }) {
       const items = await summarise(await searchProductsCached(query, { platform: p }));
@@ -154,7 +176,7 @@ export const TOOLS = [
     schema: z.object({ platform, productId: z.string().min(1).max(64) }),
     async run({ platform: p, productId }) {
       const product = await describeProduct(await getProductCached(p, productId));
-      return { summary: `"${product.title}": ${product.variants.map((v) => `${v.skuId} = ${v.options || "default"} (${v.approxItemPriceGhs})`).join("; ")}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""}`, data: product };
+      return { summary: `"${product.title}": ${product.variants.map((v) => `${v.skuId} = ${v.options || "default"} (${v.approxItemPriceGhs})`).join("; ")}.${product.moq > 1 ? ` Minimum order: ${product.moq}.` : ""}${product.priceBreaks ? ` Price breaks: ${product.priceBreaks}.` : ""}`, data: product };
     },
   }),
   define({

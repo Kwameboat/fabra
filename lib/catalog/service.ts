@@ -9,7 +9,7 @@ import { ApifyProvider } from "./providers/apify";
 import { ElimProvider } from "./providers/elim";
 import { FallbackProvider } from "./providers/fallback";
 import { OtapiProvider } from "./providers/otapi";
-import { productSchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "./types";
+import { mainPlatformFirst, productSchema, type Platform, type Product, type ProductProvider, type ProductSummary } from "./types";
 
 // Product details (prices for quotes) are refetched after a day; Elim re-checks the price before buying.
 const CACHE_HOURS = 24;
@@ -85,13 +85,15 @@ const searchCache = new Map<string, { at: number; items: ProductSummary[] }>();
  * Keyword search used by the search page, the home page and the assistant. With a live catalogue
  * provider it goes through FaBraH's own catalogue (lib/catalog/library.ts), so repeat and similar
  * searches cost nothing; a 6-hour in-memory cache in front saves the database round trips too.
+ * 1688 (wholesale) products are listed first, then the other marketplaces.
  */
 export async function searchProductsCached(query: string, opts?: { platform?: Platform }): Promise<ProductSummary[]> {
   const key = searchKey(query, opts?.platform);
   const hit = searchCache.get(key);
   if (hit && Date.now() - hit.at < SEARCH_TTL_MS) return hit.items;
   const catalog = getCatalog();
-  const items = catalog.name === "mock" ? await catalog.searchByText(query, opts) : await searchWithCatalogue(catalog, query, opts);
+  const found = catalog.name === "mock" ? await catalog.searchByText(query, opts) : await searchWithCatalogue(catalog, query, opts);
+  const items = mainPlatformFirst(found);
   if (items.length) {
     if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!);
     searchCache.set(key, { at: Date.now(), items });

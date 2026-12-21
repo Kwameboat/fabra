@@ -39,6 +39,8 @@ export interface PricingItemInput {
   quantity: number;
   /** Per unit; null = unknown (category default used and marked estimated). */
   weightKgPerUnit: number | null;
+  /** Typical weight for this kind of product when the listing has none (still marked estimated); before the category default. */
+  typicalWeightKg?: number | null;
   category: string;
   /** Seller id/name: China domestic delivery is charged once per seller. */
   sellerKey: string;

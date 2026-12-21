@@ -41,7 +41,8 @@ export class ApifyError extends Error {
  *
  * - Search: English words are translated to Chinese (better marketplace results), each marketplace
  *   is searched with one actor run (in parallel), Chinese titles are translated to English, and
- *   trusted sellers (Tmall stores, certified 1688 suppliers with 3+ years) are listed first.
+ *   1688 results come first (FaBraH's main source), then Taobao/Tmall, with trusted sellers
+ *   (certified 1688 suppliers with 3+ years, Tmall stores) first within each.
  * - Product pages: scrapers don't return options (colours/sizes), so a product is built from what
  *   search saved in the FaBraH catalogue, as one option at the listed price. A Taobao link that
  *   isn't in the catalogue yet is read with one actor run; 1688 pages can't be scraped (captcha).
@@ -80,8 +81,8 @@ export class ApifyProvider implements ProductProvider {
     const lists = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
     if (!lists.length) throw (settled[0] as PromiseRejectedResult).reason;
     for (const r of settled) if (r.status === "rejected") logger.warn({ err: String(r.reason) }, "Apify search failed for one marketplace");
-    const merged = interleave(lists);
-    const ordered = [...merged.filter((s) => s.trusted), ...merged.filter((s) => !s.trusted)];
+    // 1688 (the main source) first, then Taobao/Tmall; trusted sellers first within each.
+    const ordered = lists.flatMap((l) => [...l.filter((s) => s.trusted), ...l.filter((s) => !s.trusted)]);
     return z.array(productSummarySchema).parse(await withEnglishTitles(ordered));
   }
 
@@ -221,13 +222,6 @@ export function map1688Row(r: Record<string, unknown>): ProductSummary | null {
     ...(tiers.length ? { priceTiers: tiers } : {}),
     ...(seller ? { sellerName: seller } : {}),
   };
-}
-
-/** Alternates between the marketplaces' result lists so both show near the top. */
-function interleave<T>(lists: T[][]): T[] {
-  const out: T[] = [];
-  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]!);
-  return out;
 }
 
 async function withEnglishTitles(items: ProductSummary[]): Promise<ProductSummary[]> {

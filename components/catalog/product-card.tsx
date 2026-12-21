@@ -1,11 +1,13 @@
 import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
-import { PLATFORM_LABELS, type ProductSummary } from "@/lib/catalog/types";
+import { bulkPrice, PLATFORM_LABELS, type ProductSummary } from "@/lib/catalog/types";
 import { convertMinor } from "@/lib/fx/decimal";
 import { formatMoney } from "@/lib/money";
 import { productImageSrc } from "@/lib/catalog/image-url";
 
-export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cnyToGhs: string }) {
+/** shipPerPcMinor: estimated air freight to Ghana per piece in GHS minor units (see lib/shipping/item-estimate). */
+export function ProductCard({ product, cnyToGhs, shipPerPcMinor }: { product: ProductSummary; cnyToGhs: string; shipPerPcMinor?: number | null }) {
+  const bulk = bulkPrice(product);
   return (
     <Link
       href={`/p/${product.platform}/${product.productId}`}
@@ -20,7 +22,7 @@ export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cn
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-ink shadow-sm backdrop-blur">
-          {PLATFORM_LABELS[product.platform]}
+          {product.platform === "1688" ? "1688 · Wholesale" : PLATFORM_LABELS[product.platform]}
         </span>
         {product.trusted ? (
           <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-kente-green px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
@@ -34,6 +36,14 @@ export function ProductCard({ product, cnyToGhs }: { product: ProductSummary; cn
           <span className="font-display text-lg font-bold tracking-tight">≈ {formatMoney(convertMinor(product.priceFen, cnyToGhs))}</span>
           <span className="text-xs text-muted-foreground">/pc</span>
         </span>
+        {shipPerPcMinor ? (
+          <span className="text-xs text-muted-foreground">+ ≈ {formatMoney(shipPerPcMinor)} air shipping/pc</span>
+        ) : null}
+        {bulk ? (
+          <span className="text-xs font-semibold text-kente-green">
+            ≈ {formatMoney(convertMinor(bulk.priceFen, cnyToGhs))}/pc at {bulk.minQty}+ pcs
+          </span>
+        ) : null}
         {product.moq > 1 || product.sellerRating ? (
           <span className="text-xs text-muted-foreground">
             {product.moq > 1 ? `Min ${product.moq} pcs` : ""}
