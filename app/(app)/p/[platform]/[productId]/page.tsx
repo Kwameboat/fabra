@@ -8,6 +8,8 @@ import { PLATFORM_LABELS, platformSchema, ProductNotFoundError } from "@/lib/cat
 import { convertMinor } from "@/lib/fx/decimal";
 import { getCurrentRates } from "@/lib/fx/service";
 import { formatMoney } from "@/lib/money";
+import { shippingWeightKg } from "@/lib/catalog/weights";
+import { loadItemShippingParams } from "@/lib/shipping/item-params";
 import { BuyForm } from "./buy-form";
 import { productImageSrc } from "@/lib/catalog/image-url";
 
@@ -33,7 +35,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const [product, fx] = await Promise.all([load(params), getCurrentRates()]);
+  const [product, fx, shipParams] = await Promise.all([load(params), getCurrentRates(), loadItemShippingParams()]);
+  // Live shipping estimate in the buy form: same rates and weights as the quote.
+  const weight = shipParams ? shippingWeightKg(product, shipParams.defaultWeights) : null;
+  const shipping =
+    shipParams && weight
+      ? { params: { air: shipParams.air, sea: shipParams.sea, usdGhs: shipParams.usdGhs, cbmPerKg: shipParams.cbmPerKg }, kgPerUnit: weight.kg, weightEstimated: weight.estimated }
+      : undefined;
   const prices = product.variants.map((v) => v.priceFen);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
@@ -86,7 +94,7 @@ export default async function ProductPage({ params }: Props) {
       ) : null}
 
       <Card>
-        <BuyForm platform={product.platform} productId={product.productId} variants={product.variants} moq={product.moq} />
+        <BuyForm platform={product.platform} productId={product.productId} variants={product.variants} moq={product.moq} shipping={shipping} />
       </Card>
 
       <Card className="space-y-1 text-sm">

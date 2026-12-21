@@ -2,10 +2,28 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { MOCK_PRODUCTS } from "@/lib/catalog/fixtures/products";
 import { MockProvider } from "@/lib/catalog/mock-provider";
-import { productSchema, ProductNotFoundError } from "@/lib/catalog/types";
+import { bulkPrice, mainPlatformFirst, productSchema, ProductNotFoundError } from "@/lib/catalog/types";
 import { findVariant, unitPriceFen, validateLine, variantOptions } from "@/lib/catalog/variants";
 import { HttpFxProvider, MockFxProvider } from "@/lib/fx/providers";
 import { server } from "../msw/server";
+
+describe("1688 first", () => {
+  it("lists 1688 products first and keeps the order within each group", () => {
+    const items = [
+      { platform: "tmall" as const, id: "a" },
+      { platform: "1688" as const, id: "b" },
+      { platform: "taobao" as const, id: "c" },
+      { platform: "1688" as const, id: "d" },
+    ];
+    expect(mainPlatformFirst(items).map((i) => i.id)).toEqual(["b", "d", "a", "c"]);
+  });
+
+  it("finds the cheapest price break when it beats the listed price", () => {
+    expect(bulkPrice({ priceFen: 3000, priceTiers: [{ minQty: 3, priceFen: 3000 }, { minQty: 50, priceFen: 2500 }, { minQty: 200, priceFen: 2200 }] })).toEqual({ minQty: 200, priceFen: 2200 });
+    expect(bulkPrice({ priceFen: 3000, priceTiers: [{ minQty: 1, priceFen: 3000 }] })).toBeNull();
+    expect(bulkPrice({ priceFen: 3000 })).toBeNull();
+  });
+});
 
 describe("mock catalogue", () => {
   const provider = new MockProvider();

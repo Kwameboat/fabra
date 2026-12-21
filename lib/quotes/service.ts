@@ -3,6 +3,7 @@ import { addHours } from "./time";
 import { getProductCached } from "@/lib/catalog/service";
 import { PLATFORM_LABELS, type Platform, type Product } from "@/lib/catalog/types";
 import { unitPriceFen, validateLine } from "@/lib/catalog/variants";
+import { typicalWeightKg } from "@/lib/catalog/weights";
 import { loadDutyBps, loadPricingConfig, loadProhibitedItems, loadPurchaseRateCard } from "@/lib/config/pricing";
 import { db, schema } from "@/lib/db";
 import { getCurrentRates } from "@/lib/fx/service";
@@ -82,6 +83,7 @@ export async function createQuote(input: CreateQuoteInput): Promise<{ quoteId: s
         unitPriceFen: unitPriceFen(p, variant, line.quantity),
         quantity: line.quantity,
         weightKgPerUnit: p.weightKg,
+        typicalWeightKg: typicalWeightKg(`${p.titleEn} ${p.title}`),
         category: p.category,
         sellerKey: `${p.platform}:${p.sellerId ?? p.sellerName}`,
       };

@@ -23,9 +23,9 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    eyebrow: "1688 · Taobao · Tmall · AliExpress",
-    title: "Buy from China. Pay in cedis.",
-    body: "Paste any product link and see the full price in GHS before you pay.",
+    eyebrow: "1688 wholesale · Taobao · Tmall",
+    title: "Factory prices from China. Pay in cedis.",
+    body: "Buy straight from 1688 suppliers, or paste any product link, and see the full price in GHS before you pay.",
     cta: "Find a product",
     href: "/search?mode=text",
     icon: ShoppingBag,

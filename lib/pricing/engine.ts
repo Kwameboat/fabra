@@ -43,7 +43,7 @@ export function priceQuote(input: PricingInput): QuoteBreakdown {
     if (!known) weightEstimated = true;
     const weight = known
       ? it.weightKgPerUnit!
-      : (config.default_weight_kg_by_category[it.category] ?? config.default_weight_kg_by_category.default);
+      : (it.typicalWeightKg ?? config.default_weight_kg_by_category[it.category] ?? config.default_weight_kg_by_category.default);
     if (!weight) throw new PricingError(`No default weight for category ${it.category}`, "BAD_CONFIG");
     return {
       key: it.key,

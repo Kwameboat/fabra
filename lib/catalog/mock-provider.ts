@@ -11,6 +11,7 @@ export function toSummary(p: Product): ProductSummary {
     priceFen: Math.min(...p.variants.map((v) => v.priceFen)),
     moq: p.moq,
     sellerRating: p.sellerRating,
+    ...(p.priceTiers.length ? { priceTiers: p.priceTiers } : {}),
   };
 }
 

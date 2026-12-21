@@ -5,10 +5,15 @@ import { useActionState, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/lib/catalog/types";
 import { findVariant, variantOptions } from "@/lib/catalog/variants";
+import { formatMoney } from "@/lib/money";
+import { itemFreight, type ItemShippingParams } from "@/lib/shipping/item-estimate";
 import { cn } from "@/lib/utils";
 import { addToCartAction, getQuote, type QuoteFormState } from "./actions";
 
-type Props = Pick<Product, "platform" | "productId" | "variants" | "moq">;
+type Props = Pick<Product, "platform" | "productId" | "variants" | "moq"> & {
+  /** Rates and weight per piece for the live shipping estimate; left out when rates aren't set up. */
+  shipping?: { params: ItemShippingParams; kgPerUnit: number; weightEstimated: boolean };
+};
 
 export function BuyForm(product: Props) {
   const options = useMemo(() => variantOptions(product), [product]);
@@ -22,6 +27,9 @@ export function BuyForm(product: Props) {
   const error = cartState.error ?? quoteState.error;
   const variant = findVariant(product, selection);
   const outOfStock = variant?.stock === 0;
+  const ship = product.shipping;
+  const freight = useMemo(() => (ship && qty >= 1 ? itemFreight(ship.params, ship.kgPerUnit, qty) : []), [ship, qty]);
+  const freightFor = (m: "air" | "sea") => freight.find((f) => f.method === m);
 
   return (
     <form action={action} className="space-y-5">
@@ -100,14 +108,22 @@ export function BuyForm(product: Props) {
           <input type="radio" name="method" value="air" defaultChecked className="size-5 accent-ink" />
           <span>
             <span className="font-medium">Air</span> <span className="text-sm text-muted-foreground">· about 1–2 weeks</span>
+            <FreightLine f={freightFor("air")} qty={qty} />
           </span>
         </label>
         <label className="flex min-h-12 items-center gap-3 rounded-xl border bg-white px-3.5 has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
           <input type="radio" name="method" value="sea" className="size-5 accent-ink" />
           <span>
             <span className="font-medium">Sea</span> <span className="text-sm text-muted-foreground">· about 6–9 weeks, cheaper for heavy items</span>
+            <FreightLine f={freightFor("sea")} qty={qty} />
           </span>
         </label>
+        {ship && freight.length ? (
+          <p className="text-xs text-muted-foreground">
+            Estimated shipping to Ghana for {qty} pc{qty === 1 ? "" : "s"} (about {Math.round(ship.kgPerUnit * qty * 100) / 100} kg
+            {ship.weightEstimated ? ", typical weight for this kind of item" : ""}). The final amount is set when we weigh your parcel in China.
+          </p>
+        ) : null}
       </fieldset>
 
       {error ? (
@@ -124,5 +140,14 @@ export function BuyForm(product: Props) {
         {cartPending ? "Adding…" : "Add to cart"}
       </Button>
     </form>
+  );
+}
+
+function FreightLine({ f, qty }: { f: { totalMinor: number } | undefined; qty: number }) {
+  if (!f) return null;
+  return (
+    <span className="block text-sm font-semibold text-ink">
+      ≈ {formatMoney(f.totalMinor)} shipping{qty > 1 ? ` for ${qty} pcs` : ""}
+    </span>
   );
 }
