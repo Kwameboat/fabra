@@ -199,3 +199,19 @@ Decisions marked **(approved)** were confirmed by the product owner on 16 Dec 20
   share link. Home shows a plain link card (no client JS, prefetch off) hidden in standalone mode, because the home
   page JS budget (150 KB gz) had only ~1 KB left.
 - Short domain is the owner's purchase: steps in docs/short-web-address.md.
+
+## Login codes by WhatsApp only (Dec 18 2026)
+
+The person asked for sign-up and login codes on WhatsApp instead of SMS. The login form now asks for the
+"WhatsApp number" and the code is sent only by WhatsApp (`OTP_CHANNEL=whatsapp`, the default). The old
+WhatsApp-then-SMS fallback was dropped because no SMS provider exists: the stub could only fail and hide
+Meta's real error. When Meta answers that a number can't get WhatsApp (131026, 131030, 1013) the login page
+says so. Template name/language are settings (`WHATSAPP_OTP_TEMPLATE`, `WHATSAPP_OTP_LANGUAGE`). Supabase's
+hook is still called "Send SMS"; it is the only phone-code hook GoTrue offers. Setup: docs/whatsapp-login.md.
+
+Same day the person asked to send through Evolution API instead of Meta, "following WhatsApp's rules so it
+won't be banned". Added `WHATSAPP_PROVIDER=evolution` (login codes and order updates as plain text + link).
+Evolution's QR/Baileys link can't be fully within WhatsApp's terms, so it ships with safeguards: send only on
+request or to opted-in customers, limits per minute/day/customer (`EVOLUTION_MAX_*`, Postgres `rate_limits`),
+random typing delay, short code text with no link. Meta stays the default and the compliant route; switching
+is settings only. Inbound customer messages (assistant) are still Meta-only. See docs/whatsapp-evolution.md.

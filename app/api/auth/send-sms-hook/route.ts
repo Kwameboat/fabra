@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { getOtpSender } from "@/lib/auth/otp";
+import { NotOnWhatsAppError } from "@/lib/auth/otp/senders";
+import { SendLimitError } from "@/lib/whatsapp/evolution";
 import { verifyStandardWebhook } from "@/lib/auth/standard-webhooks";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -45,7 +47,15 @@ export async function POST(request: Request) {
     await getOtpSender().send(phone, parsed.data.sms.otp);
     return Response.json({});
   } catch (err) {
+    if (err instanceof NotOnWhatsAppError) {
+      logger.warn({ err: String(err.cause), userId: parsed.data.user.id }, "OTP: number not reachable on WhatsApp");
+      return hookError(422, err.message);
+    }
+    if (err instanceof SendLimitError) {
+      logger.warn({ userId: parsed.data.user.id }, "OTP held back by WhatsApp safety limit");
+      return hookError(429, err.message);
+    }
     logger.error({ err: (err as Error).message, userId: parsed.data.user.id }, "OTP delivery failed");
-    return hookError(502, "We could not send your code. Please try again.");
+    return hookError(502, "We could not send your code on WhatsApp. Please try again.");
   }
 }

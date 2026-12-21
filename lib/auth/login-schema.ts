@@ -5,11 +5,11 @@ export const sendCodeSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(1, "Enter your phone number")
+    .min(1, "Enter your WhatsApp number")
     .transform((v, ctx) => {
       const e164 = toE164(v);
       if (!e164) {
-        ctx.addIssue({ code: "custom", message: "Enter a valid phone number, e.g. 024 123 4567" });
+        ctx.addIssue({ code: "custom", message: "Enter a valid WhatsApp number, e.g. 024 123 4567" });
         return z.NEVER;
       }
       return e164;

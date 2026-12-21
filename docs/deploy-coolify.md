@@ -60,7 +60,7 @@ Self-hosted Supabase has no Auth Hooks page, so this is set in its compose file.
    The address must be https: Supabase refuses plain http for hooks.
 3. Supabase service → **Environment Variables**: set `GOTRUE_SITE_URL` (or `SITE_URL`) to your FaBraH address, and check `ENABLE_PHONE_SIGNUP=true`. Save and Deploy.
 
-Login codes go out by WhatsApp. Until the WhatsApp Business account is live (`WHATSAPP_MODE=live`), codes go to a practice inbox. **For testing only** you can add `DEV_TOOLS=true` in Coolify to read them at `/dev/inbox` (admin test phone `0200000001`). Anyone who knows that page can read every code, so remove `DEV_TOOLS` before real customers use the site.
+Login codes go out by WhatsApp (to the WhatsApp number the customer enters; setup in `docs/whatsapp-login.md`). Until the WhatsApp Business account is live (`WHATSAPP_MODE=live`), codes go to a practice inbox. **For testing only** you can add `DEV_TOOLS=true` in Coolify to read them at `/dev/inbox` (admin test phone `0200000001`). Anyone who knows that page can read every code, so remove `DEV_TOOLS` before real customers use the site.
 
 ## 6. Check it
 
