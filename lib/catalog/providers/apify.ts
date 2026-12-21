@@ -198,12 +198,14 @@ export function map1688Row(r: Record<string, unknown>): ProductSummary | null {
   const images = Array.isArray(r.images) ? r.images : [r.images ?? r.image ?? r.imageUrl];
   const image = httpsUrl(images[0]);
   const listed = yuanToFen(r.minPrice ?? r.price);
-  const moq = Math.max(1, Math.floor(num(r.minOrderQuantity) ?? num(r.moqText) ?? 1));
+
   const tiers = arr(r.priceTiers)
     .map(obj)
     .map((t) => ({ minQty: Math.floor(num(t.minQty ?? t.minQuantity ?? t.startQuantity ?? t.beginAmount ?? t.quantity) ?? 0), priceFen: yuanToFen(t.price ?? t.priceFen) ?? -1 }))
     .filter((t) => t.minQty > 0 && t.priceFen >= 0)
     .sort((a, b) => a.minQty - b.minQty);
+  // The first price break starts at the minimum order.
+  const moq = Math.max(1, Math.floor(num(r.minOrderQuantity) ?? num(r.moqText) ?? 1), tiers[0]?.minQty ?? 1);
   // Price at the minimum order (first price break); bigger quantities get the cheaper breaks in the quote.
   const priceFen = tiers[0]?.priceFen ?? listed;
   if (!productId || !/^\d{1,20}$/.test(productId) || !image || priceFen === null) return null;
@@ -295,7 +297,11 @@ export function map1688Detail(r: Record<string, unknown>, productId: string, sav
       return { skuId, attributes: Object.keys(attributes).length ? attributes : { Option: skuId }, priceFen, stock: int(k.stock), ...(image ? { image } : {}) };
     })
     .filter((v) => v !== null);
-  const moq = Math.max(1, int(r.min_order ?? r.minOrderQuantity) ?? saved?.moq ?? 1);
+  // Some offers report 0 stock on every option while selling normally: treat that as unknown.
+  if (variants.length && variants.every((v) => v.stock === 0) && (int(r.stock_total) ?? 0) !== 0) for (const v of variants) v.stock = null;
+  // 1688's first price break starts at the minimum order, and some offers report min_order as 1
+  // even when the first break starts higher, so the largest of the three wins.
+  const moq = Math.max(1, int(r.min_order ?? r.minOrderQuantity) ?? 1, tiers[0]?.minQty ?? 1, saved?.moq ?? 1);
   return productSchema.parse({
     sourceUrl: canonicalProductUrl("1688", productId),
     platform: "1688",
@@ -306,7 +312,7 @@ export function map1688Detail(r: Record<string, unknown>, productId: string, sav
     variants: variants.length ? variants : [{ skuId: productId, attributes: {}, priceFen: basePrice, stock: int(r.stock_total) }],
     priceTiers: tiers.length ? tiers : (saved?.priceTiers ?? []),
     moq,
-    sellerName: str(obj(r.supplier).name) ?? str(r.company_name) ?? saved?.sellerName ?? "Seller",
+    sellerName: str(obj(r.supplier).name) ?? str(r.company) ?? str(r.company_name) ?? saved?.sellerName ?? "Seller",
     sellerRating: null,
     weightKg: null,
     category: "default",

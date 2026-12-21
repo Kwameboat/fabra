@@ -185,6 +185,16 @@ describe.skipIf(!url)("ApifyProvider", async () => {
     expect(p.moq).toBe(2);
   });
 
+  it("takes the minimum order from the first price break when min_order says 1", () => {
+    const p = map1688Detail(
+      { offer_id: "8830", title: "Tub", images: ["https://x/t.jpg"], min_order: 1, company: "Ningbo Tubs Co.", price_tiers: [{ price: "120", from_quantity: 2 }, { price: "100", from_quantity: 20 }] },
+      "8830",
+      null,
+    )!;
+    expect(p.moq).toBe(2);
+    expect(p.sellerName).toBe("Ningbo Tubs Co.");
+  });
+
   it("opens product pages with the detail actors, and falls back to the search row if they fail", async () => {
     const seen: string[] = [];
     let fail = false;

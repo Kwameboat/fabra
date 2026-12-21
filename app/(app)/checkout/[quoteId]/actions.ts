@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createAddress } from "@/lib/addresses/service";
 import { addressSchema } from "@/lib/addresses/schema";
 import { requireUser } from "@/lib/auth/session";
-import { env } from "@/lib/env";
+import { devToolsEnabled, env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { CheckoutError, startCheckout, type DeliveryChoice } from "@/lib/orders/service";
 import { getPaymentProvider } from "@/lib/payments";
@@ -32,6 +32,13 @@ export async function payForQuote(_prev: CheckoutState, formData: FormData): Pro
 
   const parsed = choice.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Choose a pickup point or a delivery address." };
+
+  // Test payments (PAYSTACK_MODE=mock) only work where the test checkout page exists. On the live
+  // site without Paystack keys, say so instead of sending the customer to a missing page.
+  if (env().PAYSTACK_MODE === "mock" && !devToolsEnabled()) {
+    logger.warn("Checkout tried while PAYSTACK_MODE=mock in production");
+    return { error: "Online payment isn't switched on yet. Please message us on WhatsApp to complete this order, or try again later." };
+  }
 
   let delivery: DeliveryChoice;
   if (parsed.data.method === "delivery" && parsed.data.addressId === "new") {

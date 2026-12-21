@@ -74,3 +74,14 @@ describe("Ghana best-seller picks", () => {
     expect(choosePick([p("6", "1688", 15, "Electric kettle 1.8 L")], { maxYuan: 20 }, new Set())).toBeUndefined();
   });
 });
+
+describe("1688 minimum order", () => {
+  it("uses the first price break when the listing reports a lower minimum", async () => {
+    const { withMinimumOrder } = await import("@/lib/catalog/service");
+    const { MOCK_PRODUCTS } = await import("@/lib/catalog/fixtures/products");
+    const base = { ...MOCK_PRODUCTS[0]!, moq: 1, priceTiers: [{ minQty: 3, priceFen: 3000 }, { minQty: 50, priceFen: 2500 }] };
+    expect(withMinimumOrder(base).moq).toBe(3);
+    expect(withMinimumOrder({ ...base, moq: 5 }).moq).toBe(5);
+    expect(withMinimumOrder({ ...base, priceTiers: [] }).moq).toBe(1);
+  });
+});
