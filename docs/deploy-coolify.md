@@ -62,6 +62,18 @@ Self-hosted Supabase has no Auth Hooks page, so this is set in its compose file.
 
 Login codes go out by WhatsApp. Until the WhatsApp Business account is live (`WHATSAPP_MODE=live`), codes go to a practice inbox. **For testing only** you can add `DEV_TOOLS=true` in Coolify to read them at `/dev/inbox` (admin test phone `0200000001`). Anyone who knows that page can read every code, so remove `DEV_TOOLS` before real customers use the site.
 
+### Sign in to Admin (your own number)
+
+1. On the site open `/login`, type your WhatsApp number and tap **Send code**. This creates your account.
+2. Coolify → FaBraH app → **Terminal**, run (with your number):
+   ```
+   pnpm admin:access 0241234567
+   ```
+   It makes that number an admin and, while WhatsApp is in practice mode, prints the login code that was just made for it. Codes last a few minutes, so do this right after tapping Send code.
+3. Type the code on the site, then open `/admin`.
+
+Add staff the same way with `pnpm admin:access <number> staff`; take access away with `pnpm admin:access <number> customer`. Only people with Coolify access can do this, and no code is shown on the website, so it is safe to use on the live site (unlike `DEV_TOOLS`).
+
 ## 6. Check it
 
 First open `/api/health` on your phone. It lists every setup step as OK or PROBLEM, with the fix for each problem, and never shows secret values.

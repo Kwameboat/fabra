@@ -20,6 +20,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:deploy": "tsx scripts/db-deploy.ts",
     "db:studio": "drizzle-kit studio",
+    "admin:access": "tsx scripts/admin-access.ts",
     "brand:assets": "tsx scripts/generate-brand-assets.ts",
     "format": "prettier --write .",
     "kb:reindex": "tsx scripts/kb-reindex.ts",
